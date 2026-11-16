@@ -106,6 +106,9 @@ namespace IcePick {
 
 		// Terrain System
 		m_TerrainSystem.Init(m_AssetLoader.GetShaderLoader(), m_AssetLoader.GetMaterialLoader());
+
+		// Scene setup
+		m_CurrentScene.Init();
 	}
 
 	void EngineLayer::OnUpdate(DeltaTime dt) {
@@ -201,7 +204,9 @@ namespace IcePick {
 			m_SceneCamera.OnUpdate(GameInput, dt);
 			m_SceneRenderDetails.ViewProjectionMatrix = m_SceneCamera.GetViewProjectionMatrix();
 			m_SceneRenderDetails.CameraPosition = m_SceneCamera.cameraPosition;
-		}		
+		}
+
+		m_CurrentScene.OnUpdate(dt);
 	}
 
 	void EngineLayer::OnNewFrame() {

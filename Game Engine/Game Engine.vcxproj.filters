@@ -179,6 +179,7 @@
     <None Include="res\Shaders\terrain.vert.shader" />
     <None Include="res\Shaders\terrain.frag.shader" />
     <None Include="res\Shaders\sceneDetails.util.shader" />
+    <None Include="res\Shaders\lightBuffers.util.shader" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Render Systems\Renderer.h">
@@ -374,6 +375,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Animation Systems\BoneSolveGroup.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene Systems\ScriptComponentScriptSlot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene Systems\Lights.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Render Systems\SSBOBindingLocations.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -13,12 +13,12 @@ namespace IcePickRenderer {
 		m_MaxBufferSize = bufferSize;
 	}
 	
-	void SSBO::UploadDataInternal(void* data, size_t dataSize) {
+	void SSBO::UploadDataInternal(void* data, size_t dataSize, size_t offset) {
 		if (!dataSize)
 			return;
 
-		IP_ASSERT(m_MaxBufferSize >= dataSize, "Data size excedes allocated size of SSBO.");
-		glNamedBufferSubData(m_ID, 0, dataSize,	data);
+		IP_ASSERT(m_MaxBufferSize >= dataSize + offset, "Data size excedes allocated size of SSBO.");
+		glNamedBufferSubData(m_ID, offset, dataSize, data);
 	}
 
 	void SSBO::Bind(unsigned int location) {

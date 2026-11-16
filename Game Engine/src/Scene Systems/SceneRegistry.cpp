@@ -69,7 +69,7 @@ entt::entity IcePick::NewPointLight() {
     AddComponent<TagComponent>(newEntity, tag);
 
     AddComponent<TransformComponent>(newEntity);
-    AddComponent<PointLightComponent>(newEntity);
+    AddComponent<PointLightComponent>(newEntity, { glm::vec3(0.0f), glm::vec3(1.0f), 2.0f });
     return newEntity;
 }
 

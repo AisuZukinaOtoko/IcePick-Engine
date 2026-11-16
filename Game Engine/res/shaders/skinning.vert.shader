@@ -13,7 +13,7 @@ uniform mat4 u_MVP;
 uniform mat4 u_Modelmatrix;
 uniform mat3 u_NormalMatrix;
 
-layout(std430, binding = 0) readonly buffer BoneMatrices {
+layout(std430, binding = 3) readonly buffer BoneMatrices {
     mat4 bones[];
 };
 

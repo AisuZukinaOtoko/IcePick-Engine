@@ -2,13 +2,15 @@
 layout(location = 0) out vec4 OutColour;
 layout(location = 1) out uvec4 OutEntityMat;
 
-#include "sceneDetails.util.shader"
 
 in vec3 v_Pos;
 in vec2 v_TexCoord;
 in vec3 v_Normal;
 
 uniform sampler2D  u_AlbedoTexUnit;
+
+#include "sceneDetails.util.shader"
+#include "lightBuffers.util.shader"
 
 const vec3 tempLightPosition = vec3(2.0f, 3.0f, 4.0f);
 const vec3 tempLightColour = vec3(1.0f, 1.0f, 1.0f);
@@ -25,15 +27,17 @@ void main() {
 
     vec4 diffuseColour = texture(u_AlbedoTexUnit, v_TexCoord);
 
-    vec4 OutputColour = vec4(0.0f);
-    if (dot(normal, L)  < 0.0f){
-        OutputColour = vec4(tempAmbientColour * diffuseColour.xyz, diffuseColour.a);
-    }
-    else {
-        OutputColour += vec4(tempAmbientColour * diffuseColour.xyz, diffuseColour.a); // ambient
-        OutputColour += vec4((diffuseColour.rgb * dot(normal, L)) * (tempLightColour * tempLightIntensity), 0.0f); // diffuse
-        OutputColour += vec4(diffuseColour.rgb * tempLightColour * pow(max(dot(V, R), 0.0), 32.0f), 0.0f);
-    }
+    vec4 OutputColour = vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    //if (dot(normal, L)  < 0.0f){
+    //    OutputColour = vec4(tempAmbientColour * diffuseColour.xyz, diffuseColour.a);
+    //}
+    //else {
+    //    OutputColour += vec4(tempAmbientColour * diffuseColour.xyz, diffuseColour.a); // ambient
+    //    OutputColour += vec4((diffuseColour.rgb * dot(normal, L)) * (tempLightColour * tempLightIntensity) * PointLightCount, 0.0f); // diffuse
+    //    OutputColour += vec4(diffuseColour.rgb * tempLightColour * pow(max(dot(V, R), 0.0), 32.0f), 0.0f);
+    //}
+    for (int i = 0; i < PointLightCount; i++)
+        OutputColour += vec4(CalculatePointLight(pointLights[i], normal, diffuseColour), 0.0f);
 
     OutColour = OutputColour;
 #ifdef VIEW_PICKING

@@ -54,11 +54,12 @@ void ScenePanel::ShowSceneHierarchy(IcePick::EngineAPI& engineAPI) {
 			IcePick::NewCameraController();
 		}
 
-		ImGui::BeginDisabled(true);
 
 		if (ImGui::MenuItem(ICON_FA_LIGHTBULB " Point light")) {
 			IcePick::NewPointLight();
 		}
+
+		ImGui::BeginDisabled(true);
 
 		if (ImGui::MenuItem(ICON_FA_SUN " Directional light")) {
 			IcePick::NewDirectionalLight();

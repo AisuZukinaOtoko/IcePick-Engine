@@ -188,6 +188,10 @@ namespace IcePick {
 		return m_Engine->m_SceneCamera;
 	}
 
+	Scene& EngineAPI::GetScene() {
+		return m_Engine->m_CurrentScene;
+	}
+
 	void EngineAPI::UploadSceneRenderDetails() {
 		m_Engine->UploadSceneRenderDetails();
 	}

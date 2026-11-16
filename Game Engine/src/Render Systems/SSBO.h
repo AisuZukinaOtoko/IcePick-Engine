@@ -10,7 +10,11 @@ namespace IcePickRenderer {
 
 		template<typename T>
 		void UploadData(std::vector<T>& dataVector) {
-			UploadDataInternal(dataVector.data(), dataVector.size() * sizeof(T));
+			UploadDataInternal(dataVector.data(), dataVector.size() * sizeof(T), 0);
+		}
+
+		void UploadRawData(void* data, size_t dataSize, size_t offset) {
+			UploadDataInternal(data, dataSize, offset);
 		}
 
 		void Bind(unsigned int location);
@@ -22,6 +26,6 @@ namespace IcePickRenderer {
 	private:
 		unsigned int m_ID = 0;
 		size_t m_MaxBufferSize = 0;
-		void UploadDataInternal(void* data, size_t dataSize);
+		void UploadDataInternal(void* data, size_t dataSize, size_t offset);
 	};
 }

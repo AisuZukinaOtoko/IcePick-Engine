@@ -73,6 +73,7 @@ namespace IcePick {
 		void ReloadShaders();
 		SceneRenderDetails& GetSceneRenderDetails();
 		SceneCamera& GetSceneCamera();
+		Scene& GetScene();
 		void UploadSceneRenderDetails();
 		void BindSceneRenderDetails(unsigned int bindLocation);
 

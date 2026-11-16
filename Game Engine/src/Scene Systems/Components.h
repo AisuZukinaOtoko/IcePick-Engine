@@ -79,8 +79,9 @@ namespace IcePick {
 	};
 
 	struct PointLightComponent {
-		glm::vec3 Colour;
-		float Intensity = 1.0f;
+		alignas(16) glm::vec3 Position;
+		alignas(16) glm::vec3 Colour;
+		alignas(4) float Intensity;
 	};
 
 	struct RigidBodyComponent {
@@ -103,6 +104,12 @@ namespace IcePick {
 	struct ScriptComponent {
 		std::vector<ScriptSlot> ScriptSlots;
 		sol::table Self = sol::nil;
+	};
+
+	struct SpotLightComponent {
+		alignas(16) glm::vec3 Position;
+		alignas(16) glm::vec3 Direction;
+		alignas(16) glm::vec3 Colour;
 	};
 
 	struct TagComponent {

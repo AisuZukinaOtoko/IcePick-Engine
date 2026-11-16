@@ -1,4 +1,5 @@
 #include "Skeleton.h"
+#include "../Render Systems/SSBOBindingLocations.h"
 
 namespace IcePick {
 	unsigned int Skeleton::AddOrGetBoneId(std::string boneName) {
@@ -43,8 +44,7 @@ namespace IcePick {
 	}
 
 	void Skeleton::Use() {
-		unsigned int bindLocation = 0;
-		m_InternalBonesBuffer.Bind(bindLocation);
+		m_InternalBonesBuffer.Bind(static_cast<unsigned int>(SSBOBindingLocations::SkeletonBonesBuffer));
 	}
 
 	void Skeleton::UploadBoneData() {
