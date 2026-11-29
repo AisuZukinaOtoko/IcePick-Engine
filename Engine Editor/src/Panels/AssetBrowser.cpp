@@ -430,7 +430,7 @@ void AssetBrowser::NewAssetOptions() {
             if (ImGui::Button("Save", ImVec2(120, 0))) {
                 IcePick::MaterialBase newMaterialBase;
                 newMaterialBase.ShaderId = IcePick::UUID{};
-                IcePick::ShaderSource newMaterialShaderSource;
+                IcePickRenderer::ShaderSource newMaterialShaderSource;
                 newMaterialShaderSource.VertexShaderSource = m_EngineAPI.LoadShaderSourceFile("Game Engine/res/shaders/default.vert.shader");
                 newMaterialShaderSource.FragmentShaderSource = m_EngineAPI.LoadShaderSourceFile("Game Engine/res/shaders/default.frag.shader");
                 Graph newMaterialShaderGraph;

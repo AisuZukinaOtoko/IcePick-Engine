@@ -24,8 +24,7 @@ void GLAPIENTRY debugCallback(GLenum source, GLenum type, GLuint id,
 }
 
 static void OnWindowResize(GLFWwindow* window, int width, int height) {
-	glViewport(0, 0, width, height);
-	IP_LOG("Window Resized");
+	IcePickRenderer::SetViewportRegion({ 0, 0 }, { width, height });
 }
 
 namespace IcePickRenderer {
@@ -81,10 +80,11 @@ namespace IcePickRenderer {
 
 		IP_ASSERT(GL_ARB_buffer_storage, "Buffer storage not supported.");
 
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		EnableAlphaBlending();
+		SetAlphaBlendFunction(ONE_MINUS_SRC);
 
-		glEnable(GL_DEPTH_TEST);
+		EnableDepthTesting();
+		//glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LESS);
 		glEnable(GL_CULL_FACE);
 		glCullFace(GL_BACK);
@@ -159,6 +159,10 @@ namespace IcePickRenderer {
 
 	glm::ivec2 GetRendererWindowSize() {
 		return MainTargetWindowSize;
+	}
+
+	void SetViewportRegion(glm::ivec2 position, glm::ivec2 size) {
+		glViewport(position.x, position.y, size.x, size.y);
 	}
 
 	bool IsCursorLocked() {
@@ -236,6 +240,27 @@ namespace IcePickRenderer {
 		glDisable(GL_CULL_FACE);
 	}
 
+	void EnableAlphaBlending() {
+		glEnable(GL_BLEND);
+	}
+
+	void DisableAlphaBlending() {
+		glDisable(GL_BLEND);
+	}
+
+	void SetAlphaBlendFunction(AlphaBlendFunction blendFunction) {
+		switch (blendFunction) {
+		case ONE_MINUS_SRC:
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+			break;
+		case ADDITIVE:
+			glBlendFunc(GL_ONE, GL_ONE);
+			break;
+		default:
+			break;
+		}
+	}
+
 	void FullScreenPass() {
 		glBindVertexArray(InternalEmptyVertexArrayId);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -253,7 +278,7 @@ namespace IcePickRenderer {
 	//	RenderWorldNormalMatrix = WorldNormalMatrix;
 	//}
 
-	void DrawMesh(IcePickRenderer::VertexArray& vertexArray, IcePick::ShaderProgram& shaderProgram) {
+	void DrawMesh(IcePickRenderer::VertexArray& vertexArray, IcePickRenderer::ShaderProgram& shaderProgram) {
 		shaderProgram.Use();
 		vertexArray.Bind();
 		glDrawElements(GL_TRIANGLES, vertexArray.IndexCount, GL_UNSIGNED_INT, nullptr);
@@ -261,7 +286,7 @@ namespace IcePickRenderer {
 		shaderProgram.UnBind();
 	}
 
-	void DrawMeshNoUniforms(IcePickRenderer::VertexArray& vertexArray, glm::mat4 modelTransformMatrix, IcePick::ShaderProgram& shaderProgram) {
+	void DrawMeshNoUniforms(IcePickRenderer::VertexArray& vertexArray, glm::mat4 modelTransformMatrix, IcePickRenderer::ShaderProgram& shaderProgram) {
 		shaderProgram.Use();
 		vertexArray.Bind();
 		glDrawElements(GL_TRIANGLES, vertexArray.IndexCount, GL_UNSIGNED_INT, nullptr);

@@ -45,7 +45,7 @@ private:
 	bool m_AutoCompileGraph = true;
 	void CompileMaterial();
 	std::string CreateShaderFromGraph(std::stringstream& ss, std::shared_ptr<Node> node, unsigned int outputPinIndex, int recursiveDepth);
-	IcePick::ShaderSource GetShaderSourceFromGraph();
+	IcePickRenderer::ShaderSource GetShaderSourceFromGraph();
 
 	bool m_Open = false;
 	IcePick::EngineAPI m_EngineAPI;

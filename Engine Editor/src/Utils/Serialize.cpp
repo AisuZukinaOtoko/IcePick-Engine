@@ -9,7 +9,7 @@
 
 constexpr unsigned int MATERIAL_BASE_ASSET_VERSION = 1;
 
-void SerializeMaterialBase(std::filesystem::path assetPath, const IcePick::MaterialBase& materialBase, const Graph& shaderGraph, const IcePick::ShaderSource& shaderSource) {
+void SerializeMaterialBase(std::filesystem::path assetPath, const IcePick::MaterialBase& materialBase, const Graph& shaderGraph, const IcePickRenderer::ShaderSource& shaderSource) {
 	nlohmann::json json;
 
 	json["version"] = MATERIAL_BASE_ASSET_VERSION;

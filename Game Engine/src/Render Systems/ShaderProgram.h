@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <glm/glm.hpp>
 
-namespace IcePick {
+namespace IcePickRenderer {
 	struct ShaderSource {
 		std::string VertexShaderSource;
 		std::string FragmentShaderSource;

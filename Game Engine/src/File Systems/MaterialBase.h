@@ -70,7 +70,8 @@ namespace IcePick {
 		enum class RenderTextureType {
 			COLOUR = 0,
 			ACTIVE_COLOUR,
-			DEPTH_STENCIL
+			DEPTH_STENCIL,
+			MIP_CHAIN
 		} TextureType{ RenderTextureType::COLOUR };
 	};
 

@@ -2,8 +2,11 @@
 #include <memory>
 #include "EngineLayer.h"
 
-namespace IcePick {
+namespace IcePickRenderer {
 	class ShaderProgram;
+}
+
+namespace IcePick {
 	class Skeleton;
 	class SceneCamera;
 	struct ShaderSource;
@@ -24,9 +27,9 @@ namespace IcePick {
 		const IcePickRenderer::Texture& GetTexture(UUID textureId);
 
 		// Shaders
-		UUID CreateShaderFromSource(ShaderSource& source);
-		ShaderProgram& GetShaderProgram(UUID shaderId);
-		void UpdateShaderWithSource(UUID shaderId, ShaderSource& source);
+		UUID CreateShaderFromSource(IcePickRenderer::ShaderSource& source);
+		IcePickRenderer::ShaderProgram& GetShaderProgram(UUID shaderId);
+		void UpdateShaderWithSource(UUID shaderId, IcePickRenderer::ShaderSource& source);
 		std::string LoadShaderSourceFile(std::filesystem::path filepath);
 
 		// Materials

@@ -17,6 +17,9 @@
 
 IcePick::Input IcePick::EngineLayer::GameInput;
 
+static IcePick::UUID BloomThresholdShaderId{ IcePick::UUID::Unitialised() };
+static IcePick::UUID BloomUpscaleShaderId{ IcePick::UUID::Unitialised() };
+static IcePick::UUID BloomDownscaleShaderId{ IcePick::UUID::Unitialised() };
 static IcePick::UUID ToneMapperMaterialInstanceId{ IcePick::UUID::Unitialised() };
 static IcePick::UUID FrameBufferCopyMaterialInstanceId{ IcePick::UUID::Unitialised() };
 
@@ -38,8 +41,11 @@ namespace IcePick {
 		m_SceneRenderDetailsUniformBuffer.Init();
 		static_assert(offsetof(SceneRenderDetails, ViewProjectionMatrix) == 0);
 		static_assert(offsetof(SceneRenderDetails, CameraPosition) == 64);
-		static_assert(offsetof(SceneRenderDetails, AccumulatedTime) == 76);
-		static_assert(sizeof(SceneRenderDetails) == 80);
+		static_assert(offsetof(SceneRenderDetails, SunDirection) == 80);
+		static_assert(offsetof(SceneRenderDetails, SunColour) == 96);
+		static_assert(offsetof(SceneRenderDetails, AmbientLightColour) == 112);
+		static_assert(offsetof(SceneRenderDetails, AccumulatedTime) == 132);
+		static_assert(sizeof(SceneRenderDetails) == 144);
 
 		glm::ivec2 windowSize = IcePickRenderer::GetRendererWindowSize();
 		IcePickRenderer::TextureSettings colourTextureSettings{ windowSize.x, windowSize.y, IcePickRenderer::TextureSettings::TextureFormat::RGBA16F };
@@ -72,10 +78,32 @@ namespace IcePick {
 		m_AssetLoader.Init();
 		m_PhysicsSystem3D.Init();
 
-		// Tone maaping shader setup
 		EngineAPI engineAPI{ shared_from_this() };
-		ShaderSource shaderSource;
+		IcePickRenderer::ShaderSource shaderSource;
 		shaderSource.VertexShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/fullScreenPass.vert.shader");
+
+		// Bloom material setup
+		m_RenderMipChain.Init(windowSize.x, windowSize.y);
+		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/bloomUpscaling.frag.shader");
+		BloomUpscaleShaderId = engineAPI.CreateShaderFromSource(shaderSource);
+
+		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/bloomThreshold.frag.shader");
+		BloomThresholdShaderId = engineAPI.CreateShaderFromSource(shaderSource);
+
+		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/bloomDownscaling.frag.shader");
+		BloomDownscaleShaderId = engineAPI.CreateShaderFromSource(shaderSource);
+		//MaterialBase bloomUpscaleMaterialBase;
+		//bloomUpscaleMaterialBase.ShaderId = bloomUpscaleShaderId;
+		//MaterialBaseReadRenderTexture materialBaseMipTextureData{ MaterialBaseReadRenderTexture::RenderTextureType::MIP_CHAIN };
+		//bloomUpscaleMaterialBase.MaterialReadRenderTextures.push_back(materialBaseMipTextureData);
+		//bloomUpscaleMaterialBase.WriteDepthTexture = false;
+
+		//MaterialInstance bloomUpscaleMaterialInstance = bloomUpscaleMaterialBase.CreateEmptyInstanceFromBase();
+
+		//engineAPI.RegisterMaterialBase(bloomUpscaleMaterialBase);
+		//BloomUpscaleMaterialInstanceId = engineAPI.RegisterMaterialInstance(bloomUpscaleMaterialInstance);
+
+		// Tone mapping material setup
 		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/pbrNeutralToneMapper.frag.shader");
 		UUID toneMapperShaderId = engineAPI.CreateShaderFromSource(shaderSource);
 
@@ -109,6 +137,7 @@ namespace IcePick {
 
 		// Scene setup
 		m_CurrentScene.Init();
+		m_SceneRenderDetails.SunDirection = glm::vec3(-2.0f, -3.0f, -4.0f);
 	}
 
 	void EngineLayer::OnUpdate(DeltaTime dt) {
@@ -116,20 +145,22 @@ namespace IcePick {
 
 		auto& activeSceneRegistry = GetActiveSceneRegistry();
 
-		if (m_CurrentRuntimeState == RuntimeState::RUNNING) {
-			auto animatedMeshesView = activeSceneRegistry.view<AnimatorComponent, MeshRendererComponent>();
-			for (entt::entity entity : animatedMeshesView) {
-				MeshRendererComponent& meshRendererComponent = activeSceneRegistry.get<MeshRendererComponent>(entity);
-				AnimatorComponent& animatorComponent = activeSceneRegistry.get<AnimatorComponent>(entity);
+		auto animatedMeshesView = activeSceneRegistry.view<AnimatorComponent, MeshRendererComponent>();
+		for (entt::entity entity : animatedMeshesView) {
+			MeshRendererComponent& meshRendererComponent = activeSceneRegistry.get<MeshRendererComponent>(entity);
+			AnimatorComponent& animatorComponent = activeSceneRegistry.get<AnimatorComponent>(entity);
 
-				if (meshRendererComponent.MeshType == ImportSettings::MeshType::SKELETAL_MESH) {
-					IcePickRenderer::SkinnedMeshData& skinnedMeshData = m_AssetLoader.GetSkinnedMeshData(meshRendererComponent);
-					Skeleton& meshSkeleton = m_AssetLoader.GetSkeletonById(skinnedMeshData.SkeletonId);
+			if (meshRendererComponent.MeshType == ImportSettings::MeshType::SKELETAL_MESH) {
+				IcePickRenderer::SkinnedMeshData& skinnedMeshData = m_AssetLoader.GetSkinnedMeshData(meshRendererComponent);
+				Skeleton& meshSkeleton = m_AssetLoader.GetSkeletonById(skinnedMeshData.SkeletonId);
+				if (m_CurrentRuntimeState == RuntimeState::RUNNING) {
 					m_Animator.ProcessAnimationClip(meshSkeleton, animatorComponent, m_AssetLoader.GetAnimationLoader(), dt);
-					m_Animator.CalculateSkeletonTransforms(meshSkeleton);
 				}
+				m_Animator.CalculateSkeletonTransforms(meshSkeleton);
 			}
+		}
 
+		if (m_CurrentRuntimeState == RuntimeState::RUNNING) {
 			auto scriptedEntitiesView = activeSceneRegistry.view<ScriptComponent>();
 			for (entt::entity entity : scriptedEntitiesView) {
 				ScriptComponent& entityScriptComponent = activeSceneRegistry.get<ScriptComponent>(entity);
@@ -385,7 +416,7 @@ namespace IcePick {
 			glm::mat4 MVP = m_SceneRenderDetails.ViewProjectionMatrix * meshWorldTransform;
 			glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(meshWorldTransform)));
 
-			ShaderProgram& materialBaseShader = m_AssetLoader.GetShaderProgram(meshMaterialBase.ShaderId);
+			IcePickRenderer::ShaderProgram& materialBaseShader = m_AssetLoader.GetShaderProgram(meshMaterialBase.ShaderId);
 			materialBaseShader.SetUniformMat4("u_MVP", MVP);
 			materialBaseShader.SetUniformMat4("u_Modelmatrix", meshWorldTransform);
 			materialBaseShader.SetUniformMat3("u_NormalMatrix", normalMatrix);
@@ -408,7 +439,7 @@ namespace IcePick {
 		IcePickRenderer::FrameBuffer& activeFrameBuffer = (m_CurrentFrameBuffer == FrameBufferEnum::ONE) ? m_FrameBufferOne : m_FrameBufferTwo;
 		IcePickRenderer::FrameBuffer& backgroundFrameBuffer = (m_CurrentFrameBuffer == FrameBufferEnum::TWO) ? m_FrameBufferOne : m_FrameBufferTwo;
 
-		ShaderProgram materialBaseShader = m_AssetLoader.GetShaderProgram(materialBase.ShaderId);
+		IcePickRenderer::ShaderProgram materialBaseShader = m_AssetLoader.GetShaderProgram(materialBase.ShaderId);
 		for (size_t i{ 0 }; i < materialBase.MaterialReadRenderTextures.size(); i++) {
 			auto& readRenderTexture = materialBase.MaterialReadRenderTextures[i];
 			switch (readRenderTexture.TextureType) {
@@ -453,14 +484,42 @@ namespace IcePick {
 	}
 
 	void EngineLayer::FullScreenPass(UUID materialInstanceId) {
+		// Bloom pass
+		MaterialInstance& frameBufferCopyMaterialInstance = m_AssetLoader.GetMaterialInstance(FrameBufferCopyMaterialInstanceId);
+		MaterialBase& frameBufferCopyMaterialBase = m_AssetLoader.GetMaterialBase(frameBufferCopyMaterialInstance.MaterialBaseId);
+		IcePickRenderer::ShaderProgram& copyTextureShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(frameBufferCopyMaterialBase.ShaderId);
+		IcePickRenderer::ShaderProgram& bloomThresholdShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomThresholdShaderId);
+		IcePickRenderer::ShaderProgram& bloomUpScalingShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomUpscaleShaderId);
+		IcePickRenderer::ShaderProgram& bloomDownScalingShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomDownscaleShaderId);
+		
+		IcePickRenderer::FrameBuffer& backgroundFrameBuffer = (m_CurrentFrameBuffer == FrameBufferEnum::TWO) ? m_FrameBufferOne : m_FrameBufferTwo;
+		IcePickRenderer::FrameBuffer& currentFrameBuffer = GetFrameBuffer(m_CurrentFrameBuffer);
+		IcePickRenderer::DisableAlphaBlending();
+		m_RenderMipChain.BeginDownSample(backgroundFrameBuffer.GetColourAttachment(IcePickRenderer::FrameBuffer::ATTACHMENT::COLOUR_TEXTURE), bloomThresholdShader);
+		m_RenderMipChain.DownSample(bloomDownScalingShader);
+
+		IcePickRenderer::EnableAlphaBlending();
+		IcePickRenderer::SetAlphaBlendFunction(IcePickRenderer::ADDITIVE);
+		m_RenderMipChain.UpSample(bloomUpScalingShader);
+		m_RenderMipChain.EndUpSample(backgroundFrameBuffer.GetColourAttachment(IcePickRenderer::FrameBuffer::ATTACHMENT::COLOUR_TEXTURE), bloomUpScalingShader);
+		
+		
+		// Post bloom clean up
+		currentFrameBuffer.Bind();
+		glm::ivec2 windowSize = IcePickRenderer::GetRendererWindowSize();
+		IcePickRenderer::SetViewportRegion({ 0, 0 }, { windowSize.x, windowSize.y });
+		IcePickRenderer::SetAlphaBlendFunction(IcePickRenderer::ONE_MINUS_SRC);
+
+		// Tone mapping pass
+		IcePickRenderer::DisableAlphaBlending();
 		MaterialInstance& materialInstance = m_AssetLoader.GetMaterialInstance(materialInstanceId);
 		MaterialBase& materialBase = m_AssetLoader.GetMaterialBase(materialInstance.MaterialBaseId);
 		ProcessMaterialsAndPipeline(materialBase, materialInstance);
 
-		ShaderProgram& materialBaseShader = m_AssetLoader.GetShaderProgram(materialBase.ShaderId);
+		IcePickRenderer::ShaderProgram& materialBaseShader = m_AssetLoader.GetShaderProgram(materialBase.ShaderId);
 		materialBaseShader.Use();
-
 		IcePickRenderer::FullScreenPass();
+		IcePickRenderer::EnableAlphaBlending();
 	}
 
 	void EngineLayer::OnBeginScene() {

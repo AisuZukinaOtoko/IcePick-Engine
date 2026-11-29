@@ -9,6 +9,7 @@
 #include "Panels/StatisticsPanel.h"
 #include "Panels/DopeSheet.h"
 #include "Panels/TerrainPanel.h"
+#include "Panels/WorldSettingsPanel.h"
 #include "Menu/Toolbar.h"
 #include "Styles/Styles.h"
 #include "Material Editor/MaterialEditor.h"
@@ -29,6 +30,7 @@ namespace IcePick {
 		void OnChangeEditMaterial(std::filesystem::path editMaterialPath);
 		Styles m_Styles;
 		EngineAPI m_EngineAPI;
+
 		LogPanel m_LogPanel;
 		PropertiesPanel m_PropertiesPanel;
 		Viewport m_Viewport;
@@ -39,6 +41,7 @@ namespace IcePick {
 		MaterialEditor m_MaterialEditor;
 		DopeSheet m_DopeSheet;
 		TerrainPanel m_TerrainPanel;
+		WorldSettingsPanel m_WorldSettingsPanel;
 
 		ImFont* m_EditorFont = nullptr;
 	};

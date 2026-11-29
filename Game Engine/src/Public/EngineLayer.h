@@ -10,6 +10,7 @@
 #include "../Scene Systems/ScriptRunner.h"
 #include "../Scene Systems/TerrainSystem.h"
 #include "../Scene Systems/SceneRenderDetails.h"
+#include "../Render Systems/MipChain.h"
 #include "EngineRuntimeStates.h"
 
 #include "../Physics Systems/PhysicsSystem3D.h"
@@ -61,6 +62,7 @@ namespace IcePick {
 		IcePickRenderer::FrameBuffer m_FrameBufferTwo;
 		IcePickRenderer::FrameBuffer& GetFrameBuffer(FrameBufferEnum frameBuffer);
 		IcePickRenderer::UniformBuffer<SceneRenderDetails> m_SceneRenderDetailsUniformBuffer;
+		IcePickRenderer::MipChain m_RenderMipChain;
 
 		AssetLoader m_AssetLoader;
 		ScriptRunner m_ScriptRunner;

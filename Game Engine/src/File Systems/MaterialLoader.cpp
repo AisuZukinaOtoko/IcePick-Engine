@@ -27,7 +27,7 @@ namespace IcePick {
 		defaultSkinnedMeshMaterialBase.ShadingModel = MaterialBase::MaterialShadingModel::PHONG_SHADING;
 		defaultSkinnedMeshMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], baseTextureDataId });
 
-		ShaderSource defaultSkinnedShaderSource;
+		IcePickRenderer::ShaderSource defaultSkinnedShaderSource;
 		defaultSkinnedShaderSource.VertexShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/skinning.vert.shader", 0);
 		defaultSkinnedShaderSource.FragmentShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/default.frag.shader", 0);
 		defaultSkinnedMeshMaterialBase.ShaderId = shaderLoader.CreateShaderProgram(defaultSkinnedShaderSource);
@@ -319,7 +319,7 @@ namespace IcePick {
 		}
 
 		json shaderSourceJson = assetFile["shaderSource"];
-		ShaderSource shaderSource;
+		IcePickRenderer::ShaderSource shaderSource;
 		shaderSource.VertexShaderSource = shaderSourceJson.at("vertex");
 		shaderSource.FragmentShaderSource = shaderSourceJson.at("fragment");
 		shaderLoader.CreateShaderProgramWithId(shaderSource, shaderId);

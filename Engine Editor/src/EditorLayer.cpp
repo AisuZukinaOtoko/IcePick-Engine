@@ -101,6 +101,7 @@ void IcePick::EditorLayer::OnRender(RenderPayload& payload) {
     m_AssetBrowser.Render();
     m_DopeSheet.Render();
     m_TerrainPanel.Render(m_EngineAPI, m_Styles);
+    m_WorldSettingsPanel.Render(m_EngineAPI);
 
     m_PropertiesPanel.SetDropEntity(m_ScenePanel.GetDraggedEntity());
 

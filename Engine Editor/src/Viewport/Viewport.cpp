@@ -310,6 +310,11 @@ void Viewport::RenderEntityGizmos() {
 		entityTransform->Position = translation;
 		entityTransform->Scale = scale;
 		entityTransform->Rotation = rotation;
+
+		if (HasComponent<PointLightComponent>(selectedEntity)) {
+			PointLightComponent& pointLightComponent = GetComponent<PointLightComponent>(selectedEntity);
+			pointLightComponent.Position = translation;
+		}
 	}
 	else {
 		m_UsingGizmo = false;

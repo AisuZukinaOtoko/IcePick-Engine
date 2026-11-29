@@ -16,7 +16,7 @@ namespace IcePick {
     }
 
     void MaterialBase::BindMaterialInstanceParameters(EngineAPI engineAPI, const MaterialInstance& materialInstance) {
-        ShaderProgram& materialShader = engineAPI.GetShaderProgram(ShaderId);
+        IcePickRenderer::ShaderProgram& materialShader = engineAPI.GetShaderProgram(ShaderId);
 
         for (int i = 0; i < MaterialTextures.size(); i++) {
             std::string& textureSampler = MaterialTextures[i].SamplerIdentifier;

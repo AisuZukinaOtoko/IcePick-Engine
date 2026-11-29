@@ -11,20 +11,20 @@ namespace IcePick {
 	}
 
 	void ShaderLoader::Init() {
-		ShaderSource lineShaderSource;
+		IcePickRenderer::ShaderSource lineShaderSource;
 		lineShaderSource.VertexShaderSource = LoadFile("Game Engine/res/Shaders/line.vert.shader", 0);
 		lineShaderSource.FragmentShaderSource = LoadFile("Game Engine/res/Shaders/line.frag.shader", 0);
 		UUID lineShaderId = CreateShaderProgram(lineShaderSource);
 		DefaultSahderIds[LINE_SHADER] = lineShaderId;
 
-		ShaderSource staticMeshShaderSource;
+		IcePickRenderer::ShaderSource staticMeshShaderSource;
 		staticMeshShaderSource.VertexShaderSource = LoadFile("Game Engine/res/shaders/default.vert.shader", 0);
 		staticMeshShaderSource.FragmentShaderSource = LoadFile("Game Engine/res/shaders/default.frag.shader", 0);
 		UUID staticMeshShaderId = CreateShaderProgram(staticMeshShaderSource);
 		DefaultSahderIds[STATIC_MESH] = staticMeshShaderId;
 	}
 
-	UUID ShaderLoader::RegisterShaderProgram(ShaderProgram shaderProgram) {
+	UUID ShaderLoader::RegisterShaderProgram(IcePickRenderer::ShaderProgram shaderProgram) {
 		UUID shaderId;
 		m_LoadedShaders.insert({ shaderId, shaderProgram });
 		return shaderId;
@@ -78,8 +78,8 @@ namespace IcePick {
 		return shaderStream.str();
 	}
 
-	UUID ShaderLoader::CreateShaderProgram(ShaderSource& shaderSource) {
-		ShaderProgram shader;
+	UUID ShaderLoader::CreateShaderProgram(IcePickRenderer::ShaderSource& shaderSource) {
+		IcePickRenderer::ShaderProgram shader;
 		shader.CompileShaderProgram(shaderSource);
 
 		if (!shader.IsValid()) {
@@ -90,8 +90,8 @@ namespace IcePick {
 		return RegisterShaderProgram(shader);
 	}
 
-	void ShaderLoader::CreateShaderProgramWithId(ShaderSource& shaderSource, UUID Id) {
-		ShaderProgram shader;
+	void ShaderLoader::CreateShaderProgramWithId(IcePickRenderer::ShaderSource& shaderSource, UUID Id) {
+		IcePickRenderer::ShaderProgram shader;
 		shader.CompileShaderProgram(shaderSource);
 
 		if (!shader.IsValid()) {
@@ -102,7 +102,7 @@ namespace IcePick {
 		m_LoadedShaders.insert({ Id, shader });
 	}
 
-	void ShaderLoader::ReloadShaderProgram(UUID shaderId, ShaderSource& shaderSource) {
+	void ShaderLoader::ReloadShaderProgram(UUID shaderId, IcePickRenderer::ShaderSource& shaderSource) {
 		auto iterator = m_LoadedShaders.find(shaderId);
 
 		// Shader program not found, so do not reload shader and do not create a new shader
@@ -111,7 +111,7 @@ namespace IcePick {
 			return;
 		}
 
-		ShaderProgram newShader;
+		IcePickRenderer::ShaderProgram newShader;
 		newShader.CompileShaderProgram(shaderSource);
 
 		// Keep old shader if new shader is invalid
@@ -127,7 +127,7 @@ namespace IcePick {
 			m_CachedShaderProgram = &newShader;
 	}
 
-	ShaderProgram& ShaderLoader::GetShaderProgram(UUID shaderId) {
+	IcePickRenderer::ShaderProgram& ShaderLoader::GetShaderProgram(UUID shaderId) {
 		if (shaderId == UUID::Unitialised())
 			return m_LoadedShaders[DefaultSahderIds[STATIC_MESH]];
 
@@ -144,7 +144,7 @@ namespace IcePick {
 		return iterator->second;
 	}
 
-	ShaderProgram& ShaderLoader::GetDefaultShaderProgram(DefaultShader shaderType) {
+	IcePickRenderer::ShaderProgram& ShaderLoader::GetDefaultShaderProgram(DefaultShader shaderType) {
 		IP_ASSERT(shaderType < DEFAULT_SHADER_COUNT, "Invalid default shader type.");
 		IP_ASSERT(shaderType >= 0, "Invalid default shader type.");
 		

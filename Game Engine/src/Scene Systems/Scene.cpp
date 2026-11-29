@@ -29,7 +29,9 @@ namespace IcePick {
 		pointLightBufferHeader.LightCount = pointLightStorage.size();
 		m_PointLightsBuffer.Bind(static_cast<unsigned int>(SSBOBindingLocations::PointLightsBuffer));
 		m_PointLightsBuffer.UploadRawData(&pointLightBufferHeader, sizeof(PointLightBufferHeader), 0);
-		m_PointLightsBuffer.UploadRawData(pointLightStorage.raw(), sizeof(PointLightComponent) * pointLightStorage.size(), sizeof(PointLightBufferHeader));
+		if (pointLightBufferHeader.LightCount > 0) {
+			m_PointLightsBuffer.UploadRawData(*pointLightStorage.raw(), sizeof(PointLightComponent) * pointLightStorage.size(), sizeof(PointLightBufferHeader));
+		}
 
 		//SpotLightBufferHeader spotLightBufferHeader;
 		//spotLightBufferHeader.LightCount = spotLightStorage.size();

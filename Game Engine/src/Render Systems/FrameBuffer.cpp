@@ -46,6 +46,36 @@ namespace IcePickRenderer {
 		return m_Initialised;
 	}
 
+	bool FrameBuffer::InitWithTargets(Texture colourAttachments[], unsigned int attachmentCount, bool transferOwnership) {
+		if (m_Initialised)
+			return m_Initialised;
+
+		IP_ASSERT(attachmentCount <= IcePickRenderer::FrameBufferMaxColourAttachmentsCount, "Passed in too many colour attachments for frame buffer.");
+
+		glGenFramebuffers(1, &m_ID);
+		glBindFramebuffer(GL_FRAMEBUFFER, m_ID);
+
+		for (unsigned int i = 0; i < attachmentCount; i++) {
+			Texture& texture = colourAttachments[i];
+			unsigned int textureId = texture.GetID();
+			texture.GetTextureSize(&m_Width, &m_Height);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, textureId, 0);
+			m_ColourAttachmentEnums[i] = GL_COLOR_ATTACHMENT0 + i;
+			m_ColourTextureAttachments[i] = texture;
+		}
+
+		m_ColourAttachmentCount = attachmentCount;
+		glDrawBuffers(attachmentCount, m_ColourAttachmentEnums);
+		m_Initialised = true;
+
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			IP_LOG("Framebuffer is not complete!", IP_ERROR_LOG);
+		}
+
+		m_TextureOwnership = transferOwnership;
+		return m_Initialised;
+	}
+
 	void FrameBuffer::Bind() {
 		glViewport(0, 0, m_Width, m_Height);
 		glBindFramebuffer(GL_FRAMEBUFFER, m_ID);
@@ -69,6 +99,20 @@ namespace IcePickRenderer {
 	void FrameBuffer::ClearDebugTarget() {
 		GLuint deubgTargetClearColour[4] = { (unsigned int)entt::null, 0, 0, 0 };
 		glClearBufferuiv(GL_COLOR, DEBUG_TEXTURE, deubgTargetClearColour);
+	}
+
+	void FrameBuffer::SetRenderColourTarget(Texture& colourTarget) {
+		IP_ASSERT(colourTarget.IsValid(), "Tried to set an invalid texture as the colour target.");
+		glNamedFramebufferTexture(m_ID, GL_COLOR_ATTACHMENT0, colourTarget.GetID(), 0);
+	}
+
+	Texture& FrameBuffer::GetColourAttachment(ATTACHMENT attachment) {
+		IP_ASSERT(attachment <= m_ColourAttachmentCount, "Invalid attachment.");
+		return m_ColourTextureAttachments[attachment];
+	}
+
+	Texture& FrameBuffer::GetDepthAttachment() {
+		return m_DepthTextureAttachment;
 	}
 
 	void FrameBuffer::ClearDepthTarget() {

@@ -17,7 +17,7 @@ namespace IcePick {
 	}
 
 	void TerrainSystem::Init(ShaderLoader& shaderLoader, MaterialLoader& materialLoader) {
-		ShaderSource terrainShaderSource;
+		IcePickRenderer::ShaderSource terrainShaderSource;
 		terrainShaderSource.VertexShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/terrain.vert.shader", 0);
 		terrainShaderSource.FragmentShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/terrain.frag.shader", 0);
 
@@ -93,7 +93,7 @@ namespace IcePick {
 		for (const UUID& terrainMaterialInstanceId : TerrainMaterialInstanceIds) {
 			MaterialInstance& terrainMaterialInstance = materialLoader.GetMaterialInstance(terrainMaterialInstanceId);
 			MaterialBase& terrainMaterialBase = materialLoader.GetMaterialBase(terrainMaterialInstance.MaterialBaseId);
-			ShaderProgram& terrainMaterialShaderProgram = shaderLoader.GetShaderProgram(terrainMaterialBase.ShaderId);
+			IcePickRenderer::ShaderProgram& terrainMaterialShaderProgram = shaderLoader.GetShaderProgram(terrainMaterialBase.ShaderId);
 			terrainMaterialShaderProgram.SetUniformFloat("u_HeightScale", TerrainSettings.TerrainHeightScale);
 			terrainMaterialShaderProgram.SetUniformFloat("u_TexelSize", 1.0f / (TerrainSettings.TerrainSize * TerrainSettings.TerrainUnitsPerMetre));
 

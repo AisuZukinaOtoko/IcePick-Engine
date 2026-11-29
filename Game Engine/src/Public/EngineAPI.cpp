@@ -46,15 +46,15 @@ namespace IcePick {
 		return m_Engine->m_AssetLoader.m_MaterialLoader.GetMaterialInstance(materialInstanceId);
 	}
 
-	UUID EngineAPI::CreateShaderFromSource(ShaderSource& source) {
+	UUID EngineAPI::CreateShaderFromSource(IcePickRenderer::ShaderSource& source) {
 		return m_Engine->m_AssetLoader.m_ShaderLoader.CreateShaderProgram(source);
 	}
 
-	ShaderProgram& EngineAPI::GetShaderProgram(UUID shaderId) {
+	IcePickRenderer::ShaderProgram& EngineAPI::GetShaderProgram(UUID shaderId) {
 		return m_Engine->m_AssetLoader.m_ShaderLoader.GetShaderProgram(shaderId);
 	}
 
-	void EngineAPI::UpdateShaderWithSource(UUID shaderId, ShaderSource& source) {
+	void EngineAPI::UpdateShaderWithSource(UUID shaderId, IcePickRenderer::ShaderSource& source) {
 		m_Engine->m_AssetLoader.m_ShaderLoader.ReloadShaderProgram(shaderId, source);
 	}
 

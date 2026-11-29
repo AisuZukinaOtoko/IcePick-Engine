@@ -42,7 +42,7 @@ IcePick::UUID IcePick::AssetLoader::LoadTextureFromAsset(std::filesystem::path& 
 	return m_TextureLoader.NewTextureFromAsset(assetPath);
 }
 
-IcePick::UUID IcePick::AssetLoader::CreateShaderFromSource(ShaderSource& source) {
+IcePick::UUID IcePick::AssetLoader::CreateShaderFromSource(IcePickRenderer::ShaderSource& source) {
 	return m_ShaderLoader.CreateShaderProgram(source);
 }
 
@@ -62,11 +62,11 @@ std::string IcePick::AssetLoader::LoadShaderSourceFromFile(std::filesystem::path
 	return m_ShaderLoader.LoadFile(filepath, 0);
 }
 
-IcePick::ShaderProgram& IcePick::AssetLoader::GetShaderProgram(UUID Id) {
+IcePickRenderer::ShaderProgram& IcePick::AssetLoader::GetShaderProgram(UUID Id) {
 	return m_ShaderLoader.GetShaderProgram(Id);;
 }
 
-IcePick::ShaderProgram& IcePick::AssetLoader::GetDefaultShaderProgram(ShaderLoader::DefaultShader shaderType) {
+IcePickRenderer::ShaderProgram& IcePick::AssetLoader::GetDefaultShaderProgram(ShaderLoader::DefaultShader shaderType) {
 	return m_ShaderLoader.GetDefaultShaderProgram(shaderType);
 }
 

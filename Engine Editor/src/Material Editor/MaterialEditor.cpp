@@ -105,7 +105,7 @@ MaterialEditor::MaterialEditor(IcePick::EngineAPI engineAPI) :
         IcePickRenderer::VertexType::TERRAIN_VERTEX
     );
 
-    IcePick::ShaderSource newShaderSource = GetShaderSourceFromGraph();
+    IcePickRenderer::ShaderSource newShaderSource = GetShaderSourceFromGraph();
     m_MaterialEditorShaderId = m_EngineAPI.CreateShaderFromSource(newShaderSource);
     m_MaterialEditorMaterialBase.ShaderId = m_MaterialEditorShaderId;
 }
@@ -193,7 +193,7 @@ void MaterialEditor::Render() {
 
         if (ImGui::Button("Save Material")) {
             IP_LOG("Saved material base.");
-            IcePick::ShaderSource newShaderSource = GetShaderSourceFromGraph();
+            IcePickRenderer::ShaderSource newShaderSource = GetShaderSourceFromGraph();
             IcePick::MaterialBase saveMaterialBase = m_MaterialEditorMaterialBase;
             saveMaterialBase.Id = m_EditMaterialBaseId;
             saveMaterialBase.ShaderId = m_EditMaterialShaderId;
@@ -246,7 +246,7 @@ void MaterialEditor::PreviewMaterial() {
 
     m_Renderer.BeginRenderPass();
     if (m_TerrainPreviewVertexArray && (m_MaterialEditorMaterialBase.SurfaceType == IcePick::MaterialBase::MaterialSurfaceType::TERRAIN_MESH)) {
-        IcePick::ShaderProgram& terrainMaterialShaderProgram = m_EngineAPI.GetShaderProgram(m_MaterialEditorMaterialBase.ShaderId);
+        IcePickRenderer::ShaderProgram& terrainMaterialShaderProgram = m_EngineAPI.GetShaderProgram(m_MaterialEditorMaterialBase.ShaderId);
         terrainMaterialShaderProgram.SetUniformFloat("u_HeightScale", 0.5f);
         terrainMaterialShaderProgram.SetUniformFloat("u_TexelSize", 1.0f / (4 * 20));
 
@@ -1150,7 +1150,7 @@ void MaterialEditor::DeleteNode(IcePick::UUID nodeId) {
 }
 
 void MaterialEditor::CompileMaterial() {
-    IcePick::ShaderSource newShaderSource = GetShaderSourceFromGraph();
+    IcePickRenderer::ShaderSource newShaderSource = GetShaderSourceFromGraph();
 
     // Copy existing instance data to new instance to make the artist experience smoother
     IcePick::MaterialInstance newMaterialInstance = m_MaterialEditorMaterialBase.CreateEmptyInstanceFromBase();
@@ -1195,7 +1195,7 @@ std::string MaterialEditor::CreateShaderFromGraph(std::stringstream& ss, std::sh
     return node->GetPinOutput(outputPinIndex);
 }
 
-IcePick::ShaderSource MaterialEditor::GetShaderSourceFromGraph() {
+IcePickRenderer::ShaderSource MaterialEditor::GetShaderSourceFromGraph() {
     for (auto& node : m_EditMaterialNodeGraph) {
         node->Unitialise();
     }
@@ -1245,7 +1245,7 @@ IcePick::ShaderSource MaterialEditor::GetShaderSourceFromGraph() {
         fragShader.replace(pos, replaceTarget.length(), shaderSS.str());
     }
 
-    IcePick::ShaderSource newShaderSource;
+    IcePickRenderer::ShaderSource newShaderSource;
     newShaderSource.VertexShaderSource = m_MaterialSurfaceVertexShaderSources[m_MaterialEditorMaterialBase.SurfaceType];
     newShaderSource.FragmentShaderSource = fragShader;
 

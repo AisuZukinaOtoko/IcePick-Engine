@@ -18,6 +18,7 @@ namespace IcePickRenderer {
 		FrameBuffer(const FrameBuffer& other) = delete;
 		~FrameBuffer();
 		bool InitWithTargets(Texture colourAttachments[], unsigned int attachmentCount, const Texture& depthAttachment, bool transferOwnership);
+		bool InitWithTargets(Texture colourAttachments[], unsigned int attachmentCount, bool transferOwnership);
 		void Bind();
 		void UnBind();
 
@@ -25,6 +26,11 @@ namespace IcePickRenderer {
 		void ClearColourTarget();
 		void ClearDepthTarget();
 		void ClearDebugTarget();
+
+		void SetRenderColourTarget(Texture& colourTarget);
+
+		Texture& GetColourAttachment(ATTACHMENT attachment);
+		Texture& GetDepthAttachment();
 
 		unsigned int GetID() const;
 		

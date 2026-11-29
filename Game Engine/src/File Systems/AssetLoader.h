@@ -40,10 +40,10 @@ namespace IcePick {
 		AnimationLoader& GetAnimationLoader() { return m_AnimationLoader; }
 
 
-		UUID CreateShaderFromSource(ShaderSource& source);
+		UUID CreateShaderFromSource(IcePickRenderer::ShaderSource& source);
 		std::string LoadShaderSourceFromFile(std::filesystem::path filepath);
-		ShaderProgram& GetShaderProgram(UUID Id);
-		ShaderProgram& GetDefaultShaderProgram(ShaderLoader::DefaultShader shaderType);
+		IcePickRenderer::ShaderProgram& GetShaderProgram(UUID Id);
+		IcePickRenderer::ShaderProgram& GetDefaultShaderProgram(ShaderLoader::DefaultShader shaderType);
 		void ReloadShaderPrograms();
 
 		void ShutDown();

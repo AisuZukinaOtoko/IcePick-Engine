@@ -153,6 +153,12 @@
     <ClCompile Include="src\Scene Systems\SceneSerializer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Scene Systems\BloomPipeline.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Render Systems\MipChain.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\Shaders\depth.frag.shader" />
@@ -180,6 +186,10 @@
     <None Include="res\Shaders\terrain.frag.shader" />
     <None Include="res\Shaders\sceneDetails.util.shader" />
     <None Include="res\Shaders\lightBuffers.util.shader" />
+    <None Include="res\Shaders\bloomUpscaling.frag.shader" />
+    <None Include="res\Shaders\bloomThreshold.frag.shader" />
+    <None Include="res\Shaders\bloomDownscaling.frag.shader" />
+    <None Include="res\Shaders\guassianBlur.frag.shader" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Render Systems\Renderer.h">
@@ -384,6 +394,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Render Systems\SSBOBindingLocations.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Scene Systems\BloomPipeline.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Render Systems\MipChain.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

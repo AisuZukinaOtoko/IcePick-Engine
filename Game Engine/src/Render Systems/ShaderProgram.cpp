@@ -2,7 +2,7 @@
 #include "Renderer.h"
 #include "../LogSystem.h"
 
-namespace IcePick {
+namespace IcePickRenderer {
 
 	ShaderProgram::ShaderProgram() {
 		m_ShaderProgramID = 0;
