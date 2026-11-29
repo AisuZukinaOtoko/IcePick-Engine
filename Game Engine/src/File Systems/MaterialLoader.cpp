@@ -25,11 +25,12 @@ namespace IcePick {
 		UUID baseTextureDataId{};
 		defaultSkinnedMeshMaterialBase.SurfaceType = MaterialBase::MaterialSurfaceType::SKELETAL_MESH;
 		defaultSkinnedMeshMaterialBase.ShadingModel = MaterialBase::MaterialShadingModel::PHONG_SHADING;
+		defaultSkinnedMeshMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID() });
 		defaultSkinnedMeshMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], baseTextureDataId });
 
 		IcePickRenderer::ShaderSource defaultSkinnedShaderSource;
 		defaultSkinnedShaderSource.VertexShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/skinning.vert.shader", 0);
-		defaultSkinnedShaderSource.FragmentShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/default.frag.shader", 0);
+		defaultSkinnedShaderSource.FragmentShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/PBR.frag.shader", 0);
 		defaultSkinnedMeshMaterialBase.ShaderId = shaderLoader.CreateShaderProgram(defaultSkinnedShaderSource);
 		m_LoadSkinnedMeshMaterialBaseId = RegisterMaterialBase(defaultSkinnedMeshMaterialBase);
 	}
@@ -180,6 +181,7 @@ namespace IcePick {
 			}
 		}
 
+		materialInstance.InstanceTextureData.clear();
 		UUID materialInstanceTextureId = GetSceneMaterialTexture(scene, sceneTextureType, textureIsNonLinear, sceneMaterial, textureLoader);
 		materialInstance.InstanceTextureData.emplace_back(materialBaseTextureDataId, materialInstanceTextureId);
 	}
@@ -191,18 +193,25 @@ namespace IcePick {
 			return iterator->second;
 		
 		MaterialInstance newMaterialInstance;
+		UUID loadMaterialBaseId = UUID::Unitialised();
+
 		switch (importSettings.LoadMeshAs) {
 		case ImportSettings::MeshType::STATIC_MESH:
 		{
-			newMaterialInstance.MaterialBaseId = m_DefaultMaterialInstance.MaterialBaseId;
+			//newMaterialInstance.MaterialBaseId = m_DefaultMaterialInstance.MaterialBaseId;
+			loadMaterialBaseId = m_DefaultMaterialInstance.MaterialBaseId;
 			break;
 		}
 		case ImportSettings::MeshType::SKELETAL_MESH:
 		{
-			newMaterialInstance.MaterialBaseId = m_LoadSkinnedMeshMaterialBaseId;
+			//newMaterialInstance.MaterialBaseId = m_LoadSkinnedMeshMaterialBaseId;
+			loadMaterialBaseId = m_LoadSkinnedMeshMaterialBaseId;
 			break;
 		}
 		}
+
+		MaterialBase& loadMaterialBase = GetMaterialBase(loadMaterialBaseId);
+		newMaterialInstance = loadMaterialBase.CreateEmptyInstanceFromBase();
 
 		SetMaterialInstanceBaseTextureDataFromScene(newMaterialInstance, MaterialTextureTypes::DIFFUSE_TEXTURE, scene, materialIndex, textureLoader, importSettings);
 

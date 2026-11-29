@@ -137,7 +137,7 @@ namespace IcePick {
 
 		// Scene setup
 		m_CurrentScene.Init();
-		m_SceneRenderDetails.SunDirection = glm::vec3(-2.0f, -3.0f, -4.0f);
+		m_SceneRenderDetails.SunDirection = glm::normalize(glm::vec3(-2.0f, -3.0f, -4.0f));
 	}
 
 	void EngineLayer::OnUpdate(DeltaTime dt) {

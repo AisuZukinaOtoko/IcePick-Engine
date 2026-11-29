@@ -190,6 +190,7 @@
     <None Include="res\Shaders\bloomThreshold.frag.shader" />
     <None Include="res\Shaders\bloomDownscaling.frag.shader" />
     <None Include="res\Shaders\guassianBlur.frag.shader" />
+    <None Include="res\Shaders\PBR.frag.shader" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Render Systems\Renderer.h">
