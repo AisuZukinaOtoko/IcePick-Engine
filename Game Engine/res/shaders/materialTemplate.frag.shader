@@ -17,6 +17,8 @@ uniform vec3 u_CameraPosition;
 #include "noiseFunctions.util.shader"
 #include "picking.util.shader"
 
+#include "PBR.util.shader"
+
 void main() {
 #shader
 #ifdef VIEW_PICKING

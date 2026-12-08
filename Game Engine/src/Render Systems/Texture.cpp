@@ -1,10 +1,22 @@
 #include <iostream>
 #include <STB/stb_image.h>
+#include <fstream>
 #include "Texture.h"
 #include "../LogSystem.h"
 #include "../Utilities/Assert.h"
 
+#define TEXTURE_ASSET_VERSION 1
+
 namespace IcePickRenderer {
+
+	struct TextureAssetHeader {
+		uint64_t TextureDataSize;
+		uint32_t TextureWidth;
+		uint32_t TextureHeight;
+		uint8_t NumChannels;
+		uint8_t IsSRGB;
+		uint8_t VersionNumber;
+	};
 
 	//static int FormatTypeToSize(TextureSettings::TextureFormat format) {
 	//	switch (format) {
@@ -103,8 +115,60 @@ namespace IcePickRenderer {
 		UploadTextureData();
 		Unbind();
 
-		stbi_image_free(m_LocalBuffer);
+		IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
+		//stbi_image_free(m_LocalBuffer);
+		//m_LocalBuffer = nullptr;
+	}
+
+	Texture::Texture(const std::filesystem::path& path) {
+		std::ifstream inFile(path, std::ios::binary);
+
+		uint8_t versionNumber = 0;
+		uint8_t isSRGB = 0;
+		uint8_t numChannels = 0;
+
+		uint32_t textureWidth = 0;
+		uint32_t textureHeight = 0;
+		uint64_t dataSize = 0;
+
+		inFile.read(reinterpret_cast<char*>(&versionNumber), sizeof(versionNumber));
+
+		if (versionNumber != TEXTURE_ASSET_VERSION) {
+			IP_LOG("Incorrect texture asset version: " + path.string(), IP_ERROR_LOG);
+			inFile.close();
+			return;
+		}
+
+		inFile.read(reinterpret_cast<char*>(&isSRGB), sizeof(isSRGB));
+		inFile.read(reinterpret_cast<char*>(&numChannels), sizeof(numChannels));
+		inFile.read(reinterpret_cast<char*>(&textureWidth), sizeof(textureWidth));
+		inFile.read(reinterpret_cast<char*>(&textureHeight), sizeof(textureHeight));
+		inFile.read(reinterpret_cast<char*>(&dataSize), sizeof(dataSize));
+
+		if (!dataSize) {
+			IP_LOG("Corrupted texture asset: " + path.string(), IP_ERROR_LOG);
+			inFile.close();
+			return;
+		}
+		std::vector<std::byte> pixelData(dataSize);
+
+		m_IsNonLinearSpace = static_cast<bool>(isSRGB);
+		m_Width = static_cast<int>(textureWidth);
+		m_Height = static_cast<int>(textureHeight);
+		m_NumChannels = static_cast<int>(numChannels);
+
+		m_LocalBuffer = pixelData.data();
+		inFile.read(reinterpret_cast<char*>(m_LocalBuffer), dataSize);
+
+
+		CreateTextureContext();
+		SetTextureFormats();
+		UploadTextureData();
+		Unbind();
+
 		m_LocalBuffer = nullptr;
+
+		inFile.close();
 	}
 
 	Texture::Texture(unsigned char* data, int width, bool isNonLinearSpace) {
@@ -127,8 +191,9 @@ namespace IcePickRenderer {
 		UploadTextureData();
 		Unbind();
 
-		stbi_image_free(m_LocalBuffer);
-		m_LocalBuffer = nullptr;
+		IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
+		//stbi_image_free(m_LocalBuffer);
+		//m_LocalBuffer = nullptr;
 	}
 
 	void Texture::SetTextureSettings(const TextureSettings& settings) {
@@ -243,6 +308,55 @@ namespace IcePickRenderer {
 		IP_LOG("Deleting texture.", IP_WARN_LOG);
 		glDeleteTextures(1, &m_ID);
 		m_TextureValid = false;
+	}
+
+	void Texture::SerializeAsset(const std::filesystem::path& assetPath) {
+		if (!m_LocalBuffer) {
+			IP_LOG("Cannot serialize invalid texture data.", IP_ERROR_LOG);
+			return;
+		}
+
+		std::error_code errorCode;
+		std::filesystem::path folderPath = assetPath.parent_path();
+		std::filesystem::create_directories(folderPath, errorCode);
+
+		if (errorCode) {
+			IP_LOG("Could not serialize texture asset: " + errorCode.message(), IP_ERROR_LOG);
+			return;
+		}
+
+		std::ofstream outFile(assetPath, std::ios::binary | std::ios::out | std::ios::trunc);
+
+		if (!outFile.is_open()) {
+			IP_LOG("Failed to serialize texture asset. Could not open file: " + assetPath.string(), IP_ERROR_LOG);
+			return;
+		}
+
+		uint8_t versionNumber = static_cast<uint8_t>(TEXTURE_ASSET_VERSION);
+		uint8_t isSRGB = static_cast<uint8_t>(m_IsNonLinearSpace);
+		uint8_t numChannels = static_cast<uint8_t>(m_NumChannels);
+
+		uint32_t textureWidth = static_cast<uint32_t>(m_Width);
+		uint32_t textureHeight = static_cast<uint32_t>(m_Height);
+		uint64_t dataSize = m_NumChannels * m_Width * m_Height;
+
+		outFile.write(reinterpret_cast<const char*>(&versionNumber), sizeof(versionNumber));
+		outFile.write(reinterpret_cast<const char*>(&isSRGB), sizeof(isSRGB));
+		outFile.write(reinterpret_cast<const char*>(&numChannels), sizeof(numChannels));
+		outFile.write(reinterpret_cast<const char*>(&textureWidth), sizeof(textureWidth));
+		outFile.write(reinterpret_cast<const char*>(&textureHeight), sizeof(textureHeight));
+		outFile.write(reinterpret_cast<const char*>(&dataSize), sizeof(dataSize));
+
+		outFile.write(reinterpret_cast<const char*>(m_LocalBuffer), dataSize);
+		outFile.close();
+	}
+
+	void Texture::FreeLocalBuffer() {
+		if (!m_LocalBuffer)
+			return;
+
+		stbi_image_free(m_LocalBuffer);
+		m_LocalBuffer = nullptr;
 	}
 
 	Texture::~Texture() {

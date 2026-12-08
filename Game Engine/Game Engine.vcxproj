@@ -165,7 +165,6 @@
     <ClCompile Include="src\Render Systems\MipChain.cpp" />
     <ClCompile Include="src\Render Systems\SSBO.cpp" />
     <ClCompile Include="src\Scene Systems\AssetRegistry.cpp" />
-    <ClCompile Include="src\Scene Systems\BloomPipeline.cpp" />
     <ClCompile Include="src\Scene Systems\SceneSerializer.cpp" />
     <ClCompile Include="src\Scene Systems\SceneUtils.cpp" />
     <ClCompile Include="src\Scene Systems\ScriptAPI.cpp" />
@@ -197,6 +196,7 @@
     <None Include="res\assets\rect.fbx" />
     <None Include="res\Scripts\Core.lua" />
     <None Include="res\Scripts\Script.lua" />
+    <None Include="res\Shaders\bloomApply.frag.shader" />
     <None Include="res\Shaders\bloomDownscaling.frag.shader" />
     <None Include="res\Shaders\bloomThreshold.frag.shader" />
     <None Include="res\Shaders\bloomUpscaling.frag.shader" />
@@ -213,6 +213,7 @@
     <None Include="res\Shaders\default.frag.shader" />
     <None Include="res\Shaders\default.vert.shader" />
     <None Include="res\Shaders\PBR.frag.shader" />
+    <None Include="res\Shaders\PBR.util.shader" />
     <None Include="res\Shaders\pbrNeutralToneMapper.frag.shader" />
     <None Include="res\Shaders\picking.util.shader" />
     <None Include="res\Shaders\sceneDetails.util.shader" />
@@ -257,7 +258,6 @@
     <ClInclude Include="src\Render Systems\SSBO.h" />
     <ClInclude Include="src\Render Systems\UniformBuffer.h" />
     <ClInclude Include="src\Scene Systems\AssetRegistry.h" />
-    <ClInclude Include="src\Scene Systems\BloomPipeline.h" />
     <ClInclude Include="src\Scene Systems\Lights.h" />
     <ClInclude Include="src\Scene Systems\SceneRenderDetails.h" />
     <ClInclude Include="src\Scene Systems\SceneSerializer.h" />

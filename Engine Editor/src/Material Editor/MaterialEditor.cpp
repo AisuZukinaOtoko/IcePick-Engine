@@ -30,6 +30,8 @@ static const char* MaterialShadingModelToString(IcePick::MaterialBase::MaterialS
         return "Unlit";
     case IcePick::MaterialBase::MaterialShadingModel::PHONG_SHADING:
         return "Phong Shading";
+    case IcePick::MaterialBase::MaterialShadingModel::PBR:
+        return "Physically Based";
     default:
         return "Error";
     }

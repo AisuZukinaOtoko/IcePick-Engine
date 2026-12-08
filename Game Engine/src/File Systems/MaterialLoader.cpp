@@ -16,6 +16,7 @@ namespace IcePick {
 		m_DefaultMaterialTextureSamplerIdentifiers.emplace_back("u_AlbedoTexUnit");
 
 		UUID baseTextureDataId{};
+		m_DefaultMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID() });
 		m_DefaultMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], baseTextureDataId });
 		m_DefaultMaterialInstance.MaterialBaseId = m_DefaultMaterialBase.Id;
 	}

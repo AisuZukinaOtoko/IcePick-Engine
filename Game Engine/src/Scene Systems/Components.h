@@ -76,6 +76,7 @@ namespace IcePick {
 
 		std::vector<UUID> MaterialSlots;
 		bool MeshVisible = true;
+		bool CastShadows = true;
 	};
 
 	struct PointLightComponent {

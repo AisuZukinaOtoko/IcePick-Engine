@@ -19,7 +19,7 @@ namespace IcePick {
 
 		IcePickRenderer::ShaderSource staticMeshShaderSource;
 		staticMeshShaderSource.VertexShaderSource = LoadFile("Game Engine/res/shaders/default.vert.shader", 0);
-		staticMeshShaderSource.FragmentShaderSource = LoadFile("Game Engine/res/shaders/default.frag.shader", 0);
+		staticMeshShaderSource.FragmentShaderSource = LoadFile("Game Engine/res/shaders/PBR.frag.shader", 0);
 		UUID staticMeshShaderId = CreateShaderProgram(staticMeshShaderSource);
 		DefaultSahderIds[STATIC_MESH] = staticMeshShaderId;
 	}

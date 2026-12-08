@@ -3,7 +3,9 @@
 #include "../Utilities/JsonUtils.h"
 #include "../LogSystem.h"
 #include "../Utilities/Assert.h"
+#include "../Scene Systems/AssetRegistry.h"
 #include <fstream>
+#include <string>
 
 namespace IcePick {
 	TextureLoader::TextureLoader()
@@ -45,6 +47,7 @@ namespace IcePick {
 		}
 
 		IcePickRenderer::Texture newTexture(texturePath.string(), isNonLinearSpace);
+		newTexture.FreeLocalBuffer();
 		UUID newTextureId = RegisterTexture(newTexture);
 		m_CachedTexturePaths.insert({ texturePath, newTextureId });
 		return newTextureId;
@@ -78,11 +81,17 @@ namespace IcePick {
 		if (tex->mHeight == 0) { // Compressed embedded texture
 			IcePickRenderer::Texture newTexture(reinterpret_cast<unsigned char*>(tex->pcData), tex->mWidth, isNonLinearSpace);
 			newTextureId = RegisterTexture(newTexture);
+			IcePick::AssetRegistry& assetRegistry = IcePick::GetAssetRegistry();
+			std::string assetPath = "res/Textures/" + std::to_string((uint64_t)newTextureId) + ".iptex";
+			std::filesystem::path texturePath = assetRegistry.ResolveAbsolutePathFromAssetPath(assetPath);
+			newTexture.SerializeAsset(texturePath);
+			newTexture.FreeLocalBuffer();
 		}
 		else { // Raw uncompressed embedded texture
 			const int numTextureChannels = 4;
 			IcePickRenderer::Texture newTexture(reinterpret_cast<unsigned char*>(tex->pcData), tex->mWidth, tex->mHeight, numTextureChannels, isNonLinearSpace);
 			newTextureId = RegisterTexture(newTexture);
+			newTexture.FreeLocalBuffer();
 		}
 
 		m_CachedSceneTexturePaths.insert({ texturePath, newTextureId });
@@ -90,29 +99,15 @@ namespace IcePick {
 	}
 
 	UUID TextureLoader::NewTextureFromAsset(std::filesystem::path& assetPath) {
-		using nlohmann::json;
-		std::ifstream jsonFileStream(assetPath);
+		auto iterator = m_CachedTextureAssetPaths.find(assetPath);
+		if (iterator != m_CachedTextureAssetPaths.end())
+			return iterator->second;
 
-		if (jsonFileStream.fail())
-			return UUID::Unitialised();
+		IcePickRenderer::Texture newTexture{ assetPath };
+		UUID newTextureId = RegisterTexture(newTexture);
 
-		json assetFile = json::parse(jsonFileStream);
-
-		std::string assetVersion = assetFile.value("version", "0.0");
-		uint64_t textureId = JsonUtils::GetUint64(assetFile, "ID");
-		std::string sourcePath = assetFile.value("sourcePath", "");
-		bool isNonLinearSpace = assetFile.value("sRGB", false);
-
-		jsonFileStream.close();
-
-		SetLoaderBasePath(assetPath.parent_path());
-		bool newTextureCreated = NewTextureFromFileWithID(sourcePath, textureId, isNonLinearSpace);
-
-		if (newTextureCreated)
-			m_CachedTextureAssetPaths.insert({ assetPath, textureId });
-
-		CleanUpAfterLoad();
-		return UUID{ textureId };
+		m_CachedTextureAssetPaths.insert({ assetPath, newTextureId });
+		return newTextureId;
 	}
 
 	const IcePickRenderer::Texture& TextureLoader::GetTexture(UUID id) {
@@ -190,6 +185,7 @@ namespace IcePick {
 		}
 
 		IcePickRenderer::Texture newTexture(texturePath.string(), isNonLinearSpace);
+		newTexture.FreeLocalBuffer();
 		if (!newTexture.IsValid())
 			return false;
 

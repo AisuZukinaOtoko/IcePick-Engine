@@ -20,6 +20,8 @@ IcePick::Input IcePick::EngineLayer::GameInput;
 static IcePick::UUID BloomThresholdShaderId{ IcePick::UUID::Unitialised() };
 static IcePick::UUID BloomUpscaleShaderId{ IcePick::UUID::Unitialised() };
 static IcePick::UUID BloomDownscaleShaderId{ IcePick::UUID::Unitialised() };
+static IcePick::UUID BloomApplyShaderId{ IcePick::UUID::Unitialised() };
+
 static IcePick::UUID ToneMapperMaterialInstanceId{ IcePick::UUID::Unitialised() };
 static IcePick::UUID FrameBufferCopyMaterialInstanceId{ IcePick::UUID::Unitialised() };
 
@@ -92,6 +94,9 @@ namespace IcePick {
 
 		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/bloomDownscaling.frag.shader");
 		BloomDownscaleShaderId = engineAPI.CreateShaderFromSource(shaderSource);
+		
+		shaderSource.FragmentShaderSource = engineAPI.LoadShaderSourceFile("Game Engine/res/Shaders/bloomApply.frag.shader");
+		BloomApplyShaderId = engineAPI.CreateShaderFromSource(shaderSource);
 		//MaterialBase bloomUpscaleMaterialBase;
 		//bloomUpscaleMaterialBase.ShaderId = bloomUpscaleShaderId;
 		//MaterialBaseReadRenderTexture materialBaseMipTextureData{ MaterialBaseReadRenderTexture::RenderTextureType::MIP_CHAIN };
@@ -235,6 +240,7 @@ namespace IcePick {
 			m_SceneCamera.OnUpdate(GameInput, dt);
 			m_SceneRenderDetails.ViewProjectionMatrix = m_SceneCamera.GetViewProjectionMatrix();
 			m_SceneRenderDetails.CameraPosition = m_SceneCamera.cameraPosition;
+			m_SceneRenderDetails.AmbientLightColour = glm::vec3(0.1f);
 		}
 
 		m_CurrentScene.OnUpdate(dt);
@@ -491,6 +497,7 @@ namespace IcePick {
 		IcePickRenderer::ShaderProgram& bloomThresholdShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomThresholdShaderId);
 		IcePickRenderer::ShaderProgram& bloomUpScalingShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomUpscaleShaderId);
 		IcePickRenderer::ShaderProgram& bloomDownScalingShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomDownscaleShaderId);
+		IcePickRenderer::ShaderProgram& bloomApplyShader = m_AssetLoader.GetShaderLoader().GetShaderProgram(BloomApplyShaderId);
 		
 		IcePickRenderer::FrameBuffer& backgroundFrameBuffer = (m_CurrentFrameBuffer == FrameBufferEnum::TWO) ? m_FrameBufferOne : m_FrameBufferTwo;
 		IcePickRenderer::FrameBuffer& currentFrameBuffer = GetFrameBuffer(m_CurrentFrameBuffer);
@@ -501,7 +508,7 @@ namespace IcePick {
 		IcePickRenderer::EnableAlphaBlending();
 		IcePickRenderer::SetAlphaBlendFunction(IcePickRenderer::ADDITIVE);
 		m_RenderMipChain.UpSample(bloomUpScalingShader);
-		m_RenderMipChain.EndUpSample(backgroundFrameBuffer.GetColourAttachment(IcePickRenderer::FrameBuffer::ATTACHMENT::COLOUR_TEXTURE), bloomUpScalingShader);
+		m_RenderMipChain.EndUpSample(backgroundFrameBuffer.GetColourAttachment(IcePickRenderer::FrameBuffer::ATTACHMENT::COLOUR_TEXTURE), bloomApplyShader);
 		
 		
 		// Post bloom clean up

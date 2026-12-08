@@ -88,6 +88,7 @@ namespace IcePick {
 		enum MaterialShadingModel {
 			UNLIT = 0,
 			PHONG_SHADING,
+			PBR,
 			MATERIAL_SHADING_MODEL_COUNT
 		} ShadingModel = PHONG_SHADING;
 

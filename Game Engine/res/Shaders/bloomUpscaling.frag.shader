@@ -5,6 +5,8 @@ in vec2 v_TexCoord;
 
 uniform sampler2D  u_SceneTextureSlot;
 
+#include "sceneDetails.util.shader"
+
 void main(){
     vec2 texelSize = 1.0 / vec2(textureSize(u_SceneTextureSlot, 0));
 
@@ -27,7 +29,7 @@ void main(){
 
     // Total weight = 16
     result /= 16.0;
-    //result *= 0.55;
+    //result *= BloomIntensity;
 
     OutColour = vec4(result, 0.0);
     //OutColour = texture(u_SceneTextureSlot, v_TexCoord);

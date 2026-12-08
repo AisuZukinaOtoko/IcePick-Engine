@@ -1,6 +1,7 @@
 #pragma once
 #include "Renderer.h"
 #include <string>
+#include <filesystem>
 
 namespace IcePickRenderer {
 	struct TextureSettings {
@@ -21,6 +22,9 @@ namespace IcePickRenderer {
 		// External texture
 		Texture(const std::string& path, bool isNonLinearSpace = false);
 
+		// Asset path
+		Texture(const std::filesystem::path& path);
+
 		// Compressed texture data
 		Texture(unsigned char* data, int width, bool isNonLinearSpace = false);
 
@@ -39,6 +43,9 @@ namespace IcePickRenderer {
 		bool IsValid() const;
 		void Destroy();
 
+		void SerializeAsset(const std::filesystem::path& assetPath);
+		void FreeLocalBuffer();
+
 		// ID of the opengl texture
 		unsigned int GetID() const;
 
@@ -51,7 +58,7 @@ namespace IcePickRenderer {
 		void SetTextureFormats();
 		void UploadTextureData();
 
-		void* m_LocalBuffer = nullptr; // points to invalid memory after texture is created
+		void* m_LocalBuffer = nullptr;
 		int m_Width = 0;
 		int m_Height = 0;
 		int m_NumChannels = 0; // bytes per pixel

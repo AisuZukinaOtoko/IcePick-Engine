@@ -12,5 +12,5 @@ void main(){
     float threshold = 1.0f;
     vec3 weights = vec3(0.25f, 0.6f, 0.15f);
     float luminance = dot(sceneColour.rgb, weights);
-    OutColour = (luminance > BloomThreshold) ? sceneColour : vec4(0.0f, 0.0f, 0.0f, 0.0f);
+    OutColour = (luminance > BloomThreshold) ? vec4((sceneColour.rgb * (luminance - BloomThreshold)), 1.0) : vec4(0.0f, 0.0f, 0.0f, 0.0f);
 }

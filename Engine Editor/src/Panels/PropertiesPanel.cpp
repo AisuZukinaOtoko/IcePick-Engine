@@ -741,6 +741,7 @@ void PropertiesPanel::MeshRendererDetails(const Styles& styles) {
 
         TextProperty("Mesh count", std::to_string(meshRenderer.MeshCount).c_str());
         CheckBox("Visible", &meshRenderer.MeshVisible);
+        CheckBox("Cast Shadows", &meshRenderer.CastShadows);
 
         ImGui::Text("Drop an asset here!");
         ImGui::NextColumn();

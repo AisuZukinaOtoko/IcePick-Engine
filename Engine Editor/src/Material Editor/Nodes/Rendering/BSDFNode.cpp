@@ -2,7 +2,8 @@
 
 BSDFNode::BSDFNode() {
 	InputPins.emplace_back(Pin::VEC4, "Albedo");
-	InputPins.emplace_back(Pin::FLOAT32, "Shininess");
+	InputPins.emplace_back(Pin::FLOAT32, "Roughness");
+	InputPins.emplace_back(Pin::FLOAT32, "Emissive");
 	//InputPins.emplace_back(Pin::VEC3, "Normal");
 	//InputPins.emplace_back(Pin::FLOAT32, "Roughness");
 	//InputPins.emplace_back(Pin::FLOAT32, "Metallic");
@@ -16,6 +17,7 @@ BSDFNode::BSDFNode() {
 
 void BSDFNode::InitialiseNodeState(IcePick::MaterialBase& editMaterialBase) {
 	InputPins[1].PinIsUsedByNode = (editMaterialBase.ShadingModel != IcePick::MaterialBase::MaterialShadingModel::UNLIT);
+	InputPins[2].PinIsUsedByNode = (editMaterialBase.ShadingModel == IcePick::MaterialBase::MaterialShadingModel::PBR);
 }
 
 void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMaterialBase, IcePick::MaterialInstance& editMaterialInstance) {
@@ -23,7 +25,8 @@ void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMate
 		return;
 
 	std::string& sAlbedo = InputPins[0].ShaderIdentifier;
-	std::string& sShininess = InputPins[1].ShaderIdentifier;
+	std::string& sRoughness = InputPins[1].ShaderIdentifier;
+	std::string& sEmissive = InputPins[2].ShaderIdentifier;
 
 	switch (editMaterialBase.ShadingModel) {
 	case IcePick::MaterialBase::MaterialShadingModel::UNLIT:
@@ -36,7 +39,7 @@ void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMate
 	{
 		ss <<
 			"vec4 albedoColour = " << sAlbedo << ";\n" <<
-			"float shininess = " << sShininess << ";\n" <<
+			"float shininess = " << sRoughness << ";\n" <<
 		R"(
 	vec3 normal = normalize(v_Normal);
     vec3 L = normalize(vec3(2.0f, 3.0f, 4.0f) - vec3(0.0f));
@@ -55,6 +58,31 @@ void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMate
 		)";
 	}
 	break;
+
+	case IcePick::MaterialBase::MaterialShadingModel::PBR:
+	{
+		ss <<
+			"vec4 albedoColour = " << sAlbedo << ";\n" <<
+			"float roughness = " << sRoughness << ";\n" <<
+			"float emissiveValue = " << sEmissive << ";\n" <<
+			R"(
+	vec3 normal = normalize(v_Normal);
+    
+	vec3 accumulatedLightContribution = vec3(0.0);
+
+    for (int i = 0; i < PointLightCount; i++) {
+        accumulatedLightContribution += CalculatePointLightContribution(pointLights[i], normal, albedoColour.rgb, roughness);
+    }
+    
+    float AO = 1.0;
+    vec3 ambient = AmbientLightColour * albedoColour.rgb * AO;
+	vec3 emissiveLight = albedoColour.rgb * emissiveValue;
+    vec3 outputColour = ambient + accumulatedLightContribution + emissiveLight;
+
+    OutColour = vec4(outputColour, 1.0);
+
+		)";
+	}
 		
 	}
 
