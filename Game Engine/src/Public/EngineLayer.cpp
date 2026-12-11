@@ -391,8 +391,17 @@ namespace IcePick {
 			normalMatrix = glm::mat3(1.0f);
 			normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
 
-			IcePickRenderer::MeshNode& meshData = m_AssetLoader.GetMeshData(EntityMeshRendererComponent);
-			RenderMeshNode(meshData, model, EntityMeshRendererComponent.MaterialSlots, entity);
+			std::vector<IcePickRenderer::MeshNode>& meshNodes = m_AssetLoader.GetMeshNodes(EntityMeshRendererComponent);
+			for (unsigned int i = 0; i < meshNodes.size(); i++) {
+				int parentIndex = meshNodes[i].ParentNodeIndex;
+				if (parentIndex == -1) {
+					meshNodes[i].NodeGlobalTransform = meshNodes[i].NodeLocalTransform;
+				}
+				else {
+					meshNodes[i].NodeGlobalTransform = meshNodes[parentIndex].NodeGlobalTransform * meshNodes[i].NodeLocalTransform;
+				}
+				RenderMeshNode(meshNodes[i], model, EntityMeshRendererComponent.MaterialSlots, entity);
+			}
 		}
 
 	}
@@ -406,12 +415,12 @@ namespace IcePick {
 		}
 	}
 
-	void EngineLayer::RenderMeshNode(const IcePickRenderer::MeshNode& parent, glm::mat4 parentTransform, const std::vector<UUID>& materialSlots, const entt::entity entityId) {
-		glm::mat4 meshWorldTransform = parentTransform * parent.NodeTransform;
+	void EngineLayer::RenderMeshNode(const IcePickRenderer::MeshNode& meshNode, glm::mat4& modelTransform, const std::vector<UUID>& materialSlots, const entt::entity entityId) {
+		glm::mat4 meshWorldTransform = modelTransform * meshNode.NodeGlobalTransform;
 
-		for (unsigned int i = 0; i < parent.VertexArrayIds.size(); i++) {
-			IcePickRenderer::VertexArray& vertexArray = m_AssetLoader.GetMeshVertexArray(parent.VertexArrayIds[i]);
-			unsigned int materialSlotIndex = parent.MaterialSlotIndices[i];
+		for (unsigned int i = 0; i < meshNode.VertexArrayIds.size(); i++) {
+			IcePickRenderer::VertexArray& vertexArray = m_AssetLoader.GetMeshVertexArray(meshNode.VertexArrayIds[i]);
+			unsigned int materialSlotIndex = meshNode.MaterialSlotIndices[i];
 
 			UUID meshMaterialInstanceId = (materialSlotIndex != -1) ? materialSlots[materialSlotIndex] : UUID::Unitialised();
 			const MaterialInstance& meshMaterialInstance = m_AssetLoader.GetMaterialInstance(meshMaterialInstanceId);
@@ -433,9 +442,9 @@ namespace IcePick {
 			IcePickRenderer::DrawMesh(vertexArray, materialBaseShader);
 		}
 
-		for (const IcePickRenderer::MeshNode& meshNode : parent.ChildNodes) {
-			RenderMeshNode(meshNode, meshWorldTransform, materialSlots, entityId);
-		}
+		//for (const IcePickRenderer::MeshNode& meshNode : parent.ChildNodes) {
+		//	RenderMeshNode(meshNode, meshWorldTransform, materialSlots, entityId);
+		//}
 	}
 
 	void EngineLayer::ProcessMaterialsAndPipeline(MaterialBase& materialBase, MaterialInstance& materialInstance) {

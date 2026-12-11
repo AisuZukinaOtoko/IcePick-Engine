@@ -177,8 +177,21 @@ namespace IcePick {
 		std::vector<UUID> sceneVertexArrays;
 		Skeleton sceneSkeleton;
 		ParseImportMeshData(scene, sceneVertexArrays, sceneSkeleton, importSettings);
-		IcePickRenderer::MeshNode sceneRootNode;
-		ParseImportNodeTree(scene->mRootNode, sceneRootNode, returnMeshRendererComponent.MaterialSlots, scene, sceneVertexArrays, materialLoader, textureLoader, importSettings);
+		IcePickRenderer::StaticMeshData staticMesh;
+		IcePickRenderer::SkinnedMeshData skinnedMesh;
+
+		switch (importSettings.LoadMeshAs) {
+		case ImportSettings::MeshType::STATIC_MESH:
+		{
+			ParseImportNodeTree(scene->mRootNode, staticMesh.MeshNodes, -1, returnMeshRendererComponent.MaterialSlots, scene, sceneVertexArrays, materialLoader, textureLoader, importSettings);
+			break;
+		}
+		case ImportSettings::MeshType::SKELETAL_MESH:
+		{
+			ParseImportNodeTree(scene->mRootNode, skinnedMesh.MeshNodes, -1, returnMeshRendererComponent.MaterialSlots, scene, sceneVertexArrays, materialLoader, textureLoader, importSettings);
+			break;
+		}
+		}
 
 		if (importSettings.LoadSkeleton) {
 			sceneSkeleton.RootBone.NodeName = "Skeleton";
@@ -191,17 +204,12 @@ namespace IcePick {
 		switch (importSettings.LoadMeshAs) {
 		case ImportSettings::MeshType::STATIC_MESH:
 		{
-			IcePickRenderer::StaticMeshData staticMesh;
-			staticMesh.RootNode = sceneRootNode;
 			returnMeshRendererComponent.meshDataId = RegisterStaticMesh(staticMesh);
 			break;
 		}
 		case ImportSettings::MeshType::SKELETAL_MESH:
 		{
-			IcePickRenderer::SkinnedMeshData skinnedMesh;
 			sceneSkeleton.Bake();
-
-			skinnedMesh.RootNode = sceneRootNode;
 			skinnedMesh.SkeletonId = RegisterMeshSkeleton(sceneSkeleton);
 			returnMeshRendererComponent.meshDataId = RegisterSkinnedMesh(skinnedMesh);
 			break;
@@ -328,7 +336,7 @@ namespace IcePick {
 		return (unsigned int)materialSlots.size() - 1;
 	}
 
-	void MeshLoader::ParseImportNodeTree(const aiNode* sceneNode, IcePickRenderer::MeshNode& parent, std::vector<UUID>& materialSlots, const aiScene* scene, std::vector<UUID>& sceneVertexArrayIds, MaterialLoader& materialLoader, TextureLoader& textureLoader, const ImportSettings& importSettings) {
+	void MeshLoader::ParseImportNodeTree(const aiNode* sceneNode, std::vector<IcePickRenderer::MeshNode>& sceneMeshNodes, int parentNodeIndex, std::vector<UUID>& materialSlots, const aiScene* scene, std::vector<UUID>& sceneVertexArrayIds, MaterialLoader& materialLoader, TextureLoader& textureLoader, const ImportSettings& importSettings) {
 		IcePickRenderer::MeshNode currentNode;
 		if (sceneNode->mNumMeshes > 0) {
 			currentNode.VertexArrayIds.reserve(sceneNode->mNumMeshes);
@@ -346,14 +354,16 @@ namespace IcePick {
 		if (importSettings.LoadMeshAs == ImportSettings::MeshType::SKELETAL_MESH)
 			nodeTransform = glm::mat4(1.0f);
 
-		currentNode.NodeTransform = nodeTransform;
-		parent.ChildNodes.push_back(currentNode);
+		int currentNodeIndex = sceneMeshNodes.size();
+		currentNode.NodeLocalTransform = nodeTransform;
+		currentNode.ParentNodeIndex = parentNodeIndex;
+		sceneMeshNodes.push_back(currentNode);
 
 		if (sceneNode->mNumChildren == 0)
 			return;
 
 		for (int i = 0; i < sceneNode->mNumChildren; i++) {
-			ParseImportNodeTree(sceneNode->mChildren[i], parent.ChildNodes.back(), materialSlots, scene, sceneVertexArrayIds, materialLoader, textureLoader, importSettings);
+			ParseImportNodeTree(sceneNode->mChildren[i], sceneMeshNodes, currentNodeIndex, materialSlots, scene, sceneVertexArrayIds, materialLoader, textureLoader, importSettings);
 		}
 	}
 

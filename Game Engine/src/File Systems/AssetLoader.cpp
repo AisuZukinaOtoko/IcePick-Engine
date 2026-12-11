@@ -226,14 +226,14 @@ IcePick::MeshRendererComponent IcePick::AssetLoader::LoadMesh(std::filesystem::p
     //return returnMeshRendererComponent;
 }
 
-IcePickRenderer::MeshNode& IcePick::AssetLoader::GetMeshData(const MeshRendererComponent& meshRendererComponent) {
+std::vector<IcePickRenderer::MeshNode>& IcePick::AssetLoader::GetMeshNodes(const MeshRendererComponent& meshRendererComponent) {
 	if (meshRendererComponent.MeshType == IcePick::ImportSettings::MeshType::SKELETAL_MESH) {
 		IcePickRenderer::SkinnedMeshData& skinnedMeshData = m_MeshLoader.GetSkinnedMeshById(meshRendererComponent.meshDataId);
-		return skinnedMeshData.RootNode;
+		return skinnedMeshData.MeshNodes;
 	}
 	else {
 		IcePickRenderer::StaticMeshData& staticMeshData = m_MeshLoader.GetStaticMeshById(meshRendererComponent.meshDataId);
-		return staticMeshData.RootNode;
+		return staticMeshData.MeshNodes;
 	}
 }
 
@@ -257,10 +257,12 @@ void IcePick::AssetLoader::CleanUpAfterLoad() {
 	m_LoadedMaterialIndices.clear();
 	m_MaterialLoader.CleanUpAfterLoad();
 	m_TextureLoader.CleanUpAfterLoad();
-	m_MeshLoader.Destroy();
 }
 
 void IcePick::AssetLoader::ShutDown() {
 	m_MaterialLoader.ShutDown(m_TextureLoader);
 	m_TextureLoader.ShutDown();
+	m_ShaderLoader.ShutDown();
+	m_MeshLoader.Destroy();
+	
 }

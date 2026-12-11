@@ -74,7 +74,7 @@ namespace IcePick {
 		SceneRenderDetails m_SceneRenderDetails;
 
 		void RenderEntityMeshes();
-		void RenderMeshNode(const IcePickRenderer::MeshNode& parent, glm::mat4 parentTransform, const std::vector<UUID>& materialSlots, const entt::entity entityId);
+		void RenderMeshNode(const IcePickRenderer::MeshNode& meshNode, glm::mat4& modelTransform, const std::vector<UUID>& materialSlots, const entt::entity entityId);
 		void ProcessMaterialsAndPipeline(MaterialBase& materialBase, MaterialInstance& materialInstance);
 		void PostProcessPass();
 

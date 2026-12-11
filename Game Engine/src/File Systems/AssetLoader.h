@@ -19,7 +19,7 @@ namespace IcePick {
 		void Init();
 
 		MeshRendererComponent LoadMesh(std::filesystem::path filePath, IcePick::ImportSettings importSettings);
-		IcePickRenderer::MeshNode& GetMeshData(const MeshRendererComponent& meshRenderer);
+		std::vector<IcePickRenderer::MeshNode>& GetMeshNodes(const MeshRendererComponent& meshRenderer);
 		IcePickRenderer::VertexArray& GetMeshVertexArray(UUID vertexArrayId);
 		IcePickRenderer::StaticMeshData& GetStaticMeshData(const MeshRendererComponent& meshRenderer);
 		IcePickRenderer::SkinnedMeshData& GetSkinnedMeshData(const MeshRendererComponent& meshRenderer);

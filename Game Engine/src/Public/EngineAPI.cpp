@@ -94,8 +94,17 @@ namespace IcePick {
 			meshSkeleton.Use();
 		}
 
-		IcePickRenderer::MeshNode& meshData = m_Engine->m_AssetLoader.GetMeshData(mesh);
-		m_Engine->RenderMeshNode(meshData, modelMatrix, mesh.MaterialSlots, entityId);
+		std::vector<IcePickRenderer::MeshNode>& meshNodes = m_Engine->m_AssetLoader.GetMeshNodes(mesh);
+		for (unsigned int i = 0; i < meshNodes.size(); i++) {
+			int parentIndex = meshNodes[i].ParentNodeIndex;
+			if (parentIndex == -1) {
+				meshNodes[i].NodeGlobalTransform = meshNodes[i].NodeLocalTransform;
+			}
+			else {
+				meshNodes[i].NodeGlobalTransform = meshNodes[parentIndex].NodeGlobalTransform * meshNodes[i].NodeLocalTransform;
+			}
+			m_Engine->RenderMeshNode(meshNodes[i], modelMatrix, mesh.MaterialSlots, entityId);
+		}
 	}
 
 	void EngineAPI::RenderLine(glm::vec3 startPoint, glm::vec3 endPoint, glm::vec4 colour) {
