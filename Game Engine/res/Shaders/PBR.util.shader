@@ -1,7 +1,6 @@
 #define PI 3.14159265359
 
-float CalculateNormalDistributionGGX(in float roughness, in vec3 normal, in vec3 vposToCamera) {
-    vec3 halfVector = normalize(normal + vposToCamera);
+float CalculateNormalDistributionGGX(in float roughness, in vec3 normal, in vec3 halfVector) {
     float roughness4 = roughness * roughness * roughness * roughness;
     float nDotH2 = dot(normal, halfVector) * dot(normal, halfVector);
     float D = nDotH2 * (roughness4 - 1.0) + 1.0;
@@ -24,8 +23,7 @@ float CalculateGeometrySmith(in float roughness, in vec3 normal, in vec3 vposToC
     return GGX1 * GGX2;
 }
 
-vec3 CalculateFresnelSchlick(in vec3 normal, in vec3 vposToCamera) {
-    vec3 halfVector = normalize(normal + vposToCamera);
+vec3 CalculateFresnelSchlick(in vec3 vposToCamera, in vec3 halfVector) {
     float vDotH = dot(vposToCamera, halfVector);
 
     vec3 baseReflectivity = vec3(0.04);
@@ -33,7 +31,7 @@ vec3 CalculateFresnelSchlick(in vec3 normal, in vec3 vposToCamera) {
     // if (isMetal) {
     //   baseReflectivity = materialColour;
     //}
-    return baseReflectivity + (1.0 - baseReflectivity) * pow(clamp(1.0 - vDotH, 0.0, 1.0), 5);
+    return baseReflectivity + (1.0 - baseReflectivity) * pow(clamp(1.0 - vDotH, 0.0, 1.0), 5.0);
 }
 
 vec3 CalculatePointLightContribution(in PointLight pointLight, in vec3 normal, in vec3 albedo, in float roughness) {
@@ -43,13 +41,17 @@ vec3 CalculatePointLightContribution(in PointLight pointLight, in vec3 normal, i
 
     vec3 vposToLight = normalize(toLight);
     vec3 vposToCamera = normalize(CameraPosition - v_Pos);
+    vec3 halfVector = normalize(vposToCamera + vposToLight);
 
-    float D = CalculateNormalDistributionGGX(roughness, normal, vposToCamera);
+    roughness = clamp(roughness, 0.05, 1.0);
+    float D = CalculateNormalDistributionGGX(roughness, normal, halfVector);
     float G = CalculateGeometrySmith(roughness, normal, vposToCamera, vposToLight);
-    vec3 F = CalculateFresnelSchlick(normal, vposToCamera);
-    vec3 specular = (D * G * F) / (4.0 * dot(normal, vposToLight) * dot(normal, vposToCamera));
+    vec3 F = CalculateFresnelSchlick(vposToCamera, halfVector);
 
-    float KD = 1.0;
+    float denominator = 4.0 * max(dot(normal, vposToLight), 0.0) * max(dot(normal, vposToCamera), 0.0) + 0.0001;
+    vec3 specular = (D * G * F) / denominator;
+
+    vec3 KD = vec3(1.0) - F;
     
     float nDotL = max(dot(normal, vposToLight), 0.0);
     return (KD * albedo / PI + specular) * radiance * nDotL;
@@ -61,13 +63,17 @@ vec3 CalculateDirectionalLightContribution(in vec3 lightDirection, in vec3 light
 
     vec3 vposToLight = normalize(toLight);
     vec3 vposToCamera = normalize(CameraPosition - v_Pos);
+    vec3 halfVector = normalize(vposToCamera + vposToLight);
 
-    float D = CalculateNormalDistributionGGX(roughness, normal, vposToCamera);
+    roughness = clamp(roughness, 0.05, 1.0);
+    float D = CalculateNormalDistributionGGX(roughness, normal, halfVector);
     float G = CalculateGeometrySmith(roughness, normal, vposToCamera, vposToLight);
-    vec3 F = CalculateFresnelSchlick(normal, vposToCamera);
-    vec3 specular = (D * G * F) / (4.0 * dot(normal, vposToLight) * dot(normal, vposToCamera));
+    vec3 F = CalculateFresnelSchlick(vposToCamera, halfVector);
 
-    float KD = 1.0;
+    float denominator = 4.0 * max(dot(normal, vposToLight), 0.0) * max(dot(normal, vposToCamera), 0.0) + 0.0001;
+    vec3 specular = (D * G * F) / denominator;
+
+    vec3 KD = vec3(1.0) - F;
     
     float nDotL = max(dot(normal, vposToLight), 0.0);
     return (KD * albedo / PI + specular) * radiance * nDotL;
