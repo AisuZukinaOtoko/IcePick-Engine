@@ -115,7 +115,7 @@ namespace IcePickRenderer {
 		UploadTextureData();
 		Unbind();
 
-		IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
+		//IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
 		//stbi_image_free(m_LocalBuffer);
 		//m_LocalBuffer = nullptr;
 	}
@@ -191,9 +191,7 @@ namespace IcePickRenderer {
 		UploadTextureData();
 		Unbind();
 
-		IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
-		//stbi_image_free(m_LocalBuffer);
-		//m_LocalBuffer = nullptr;
+		//IP_LOG("Local texture memory needs to be explicitly freed.", IP_WARN_LOG);
 	}
 
 	void Texture::SetTextureSettings(const TextureSettings& settings) {
@@ -310,14 +308,14 @@ namespace IcePickRenderer {
 		m_TextureValid = false;
 	}
 
-	void Texture::SerializeAsset(const std::filesystem::path& assetPath) {
+	void Texture::SerializeAsset(const std::filesystem::path& absolutePath) {
 		if (!m_LocalBuffer) {
 			IP_LOG("Cannot serialize invalid texture data.", IP_ERROR_LOG);
 			return;
 		}
 
 		std::error_code errorCode;
-		std::filesystem::path folderPath = assetPath.parent_path();
+		std::filesystem::path folderPath = absolutePath.parent_path();
 		std::filesystem::create_directories(folderPath, errorCode);
 
 		if (errorCode) {
@@ -325,10 +323,10 @@ namespace IcePickRenderer {
 			return;
 		}
 
-		std::ofstream outFile(assetPath, std::ios::binary | std::ios::out | std::ios::trunc);
+		std::ofstream outFile(absolutePath, std::ios::binary | std::ios::out | std::ios::trunc);
 
 		if (!outFile.is_open()) {
-			IP_LOG("Failed to serialize texture asset. Could not open file: " + assetPath.string(), IP_ERROR_LOG);
+			IP_LOG("Failed to serialize texture asset. Could not open file: " + absolutePath.string(), IP_ERROR_LOG);
 			return;
 		}
 

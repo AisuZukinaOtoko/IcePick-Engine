@@ -4,22 +4,25 @@
 #include "../Render Systems/Vertex.h"
 #include "../Scene Systems/Components.h"
 #include "../Scene Systems/SceneCamera.h"
+#include "../File Systems/AssetTypes.h"
 
 namespace IcePick {
 	EngineAPI::EngineAPI(std::shared_ptr<EngineLayer> engine) {
 		m_Engine = engine;
 	}
 
-	unsigned int EngineAPI::GetTexture(std::filesystem::path texturePath, bool isNonLinearSpace) {
-		return m_Engine->CreateTexture(texturePath, isNonLinearSpace);
+	UUID EngineAPI::CreateTextureFromSourceFile(bool isManagedResource, bool isNonLinearSpace, std::filesystem::path sourceFilePath) {
+		std::filesystem::path targetAssetFilePath = sourceFilePath;
+		targetAssetFilePath.replace_extension(std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
+		return m_Engine->m_AssetLoader.m_TextureLoader.NewTextureFromFile(sourceFilePath, isNonLinearSpace, isManagedResource, targetAssetFilePath);
 	}
 
 	unsigned int EngineAPI::GetTextureRenderId(UUID textureId) {
-		return m_Engine->GetTextureRenderId(textureId);
+		return GetTexture(textureId).GetID();
 	}
 
 	UUID EngineAPI::LoadTextureFromAsset(std::filesystem::path assetPath) {
-		return m_Engine->LoadTextureFromAsset(assetPath);
+		return m_Engine->m_AssetLoader.m_TextureLoader.NewTextureFromAsset(assetPath);
 	}
 
 	UUID EngineAPI::LoadMaterialBaseFromAsset(std::filesystem::path assetPath) {
@@ -97,10 +100,7 @@ namespace IcePick {
 		std::vector<IcePickRenderer::MeshNode>& meshNodes = m_Engine->m_AssetLoader.GetMeshNodes(mesh);
 		for (unsigned int i = 0; i < meshNodes.size(); i++) {
 			int parentIndex = meshNodes[i].ParentNodeIndex;
-			if (parentIndex == -1) {
-				meshNodes[i].NodeGlobalTransform = meshNodes[i].NodeLocalTransform;
-			}
-			else {
+			if (parentIndex != -1) {
 				meshNodes[i].NodeGlobalTransform = meshNodes[parentIndex].NodeGlobalTransform * meshNodes[i].NodeLocalTransform;
 			}
 			m_Engine->RenderMeshNode(meshNodes[i], modelMatrix, mesh.MaterialSlots, entityId);
@@ -172,6 +172,16 @@ namespace IcePick {
 	std::filesystem::path EngineAPI::GetScriptPathById(UUID scriptId) {
 		return m_Engine->m_ScriptRunner.GetScriptPath(scriptId);
 	}
+
+	//UUID EngineAPI::CreateNewAsset(const std::filesystem::path& sourceFilePath, AssetTypes assetType, IcePick::ImportSettings importSettings) {
+	//	switch (assetType) {
+	//	case AssetTypes::TEXTURE:
+	//		//m_Engine->m_AssetLoader.m_TextureLoader.NewTextureFromFile(sourceFilePath, importSettings.ImportTextureIsSRGB, true, importSettings.ImportTargetLocation);
+	//		break;
+	//	default:
+	//		return UUID::Unitialised();
+	//	}
+	//}
 
 	void EngineAPI::SetRenderTargetDefault() {
 		m_Engine->SetRenderTargetDefault();

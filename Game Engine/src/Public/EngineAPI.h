@@ -12,6 +12,7 @@ namespace IcePick {
 	struct ShaderSource;
 	struct MeshRendererComponent;
 	struct ScriptComponent;
+	enum AssetTypes;
 
 	class EngineAPI {
 	public:
@@ -21,7 +22,7 @@ namespace IcePick {
 		~EngineAPI();
 
 		// Textures
-		unsigned int GetTexture(std::filesystem::path assetPath, bool isNonLinearSpace);
+		UUID CreateTextureFromSourceFile(bool isManagedResource, bool isNonLinearSpace, std::filesystem::path sourceFilePath);
 		unsigned int GetTextureRenderId(UUID textureId);
 		UUID LoadTextureFromAsset(std::filesystem::path assetPath);
 		const IcePickRenderer::Texture& GetTexture(UUID textureId);
@@ -70,6 +71,8 @@ namespace IcePick {
 		std::filesystem::path GetScriptPathById(UUID scriptId);
 		
 		// Engine functions
+		//UUID CreateNewAsset(const std::filesystem::path& sourceFilePath, AssetTypes assetType, IcePick::ImportSettings importSettings);
+		UUID IncludeAssetInProject(std::filesystem::path sourceFilePath);
 		void SetRenderTargetDefault();
 		void SetRenderTargetFrameBuffer();
 		void CopyFrameBufferResultToDefaultBuffer();

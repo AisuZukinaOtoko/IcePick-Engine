@@ -23,6 +23,7 @@ namespace IcePick {
 
 	class EngineLayer : public Layer, public std::enable_shared_from_this<EngineLayer> {
 	public:
+		EngineLayer();
 		void OnAttach() override;
 		void OnUpdate(DeltaTime dt) override;
 		void OnDetach() override;
@@ -36,9 +37,6 @@ namespace IcePick {
 		void OnPreRender() override;
 		void OnRender(RenderPayload& payload) override;
 
-		unsigned int CreateTexture(std::filesystem::path assetPath, bool isNonLinearSpace);
-		unsigned int GetTextureRenderId(UUID textureId);
-		UUID LoadTextureFromAsset(std::filesystem::path assetPath);
 		void SetRenderTargetDefault();
 		void SetRenderTargetFrameBuffer();
 		void ReloadShaders();

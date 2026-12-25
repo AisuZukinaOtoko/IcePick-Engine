@@ -399,6 +399,12 @@
     <ClInclude Include="src\Render Systems\MipChain.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\File Systems\StaticIDs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Render Systems\ManagedResource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\Textures\CatWithHat.png">

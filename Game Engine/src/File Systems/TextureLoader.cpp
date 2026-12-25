@@ -1,4 +1,5 @@
 #include "TextureLoader.h"
+#include "ImportSettings.h"
 #include <nlohmann/json.hpp>
 #include "../Utilities/JsonUtils.h"
 #include "../LogSystem.h"
@@ -29,7 +30,7 @@ namespace IcePick {
 		m_CachedTextureId = UUID::Unitialised();
 	}
 
-	UUID TextureLoader::NewTextureFromFile(std::filesystem::path loadTexturePath, bool isNonLinearSpace) {
+	UUID TextureLoader::NewTextureFromFile(std::filesystem::path loadTexturePath, bool isNonLinearSpace, bool isManagedResource, const std::filesystem::path& targetAbsolutePath) {
 		std::error_code errorCode;
 		std::filesystem::path texturePath = std::filesystem::canonical(m_BaseFilePath / loadTexturePath, errorCode); // resolve symlinks and relative paths.
 		if (errorCode) {
@@ -47,8 +48,22 @@ namespace IcePick {
 		}
 
 		IcePickRenderer::Texture newTexture(texturePath.string(), isNonLinearSpace);
+
+		if (isManagedResource)
+			newTexture.SerializeAsset(targetAbsolutePath);
+
 		newTexture.FreeLocalBuffer();
 		UUID newTextureId = RegisterTexture(newTexture);
+
+		if ((newTextureId != UUID::Unitialised()) && isManagedResource) {
+			AssetRegistry& assetRegistry = GetAssetRegistry();
+			AssetRegistryEntry sceneTextureAssetEntry;
+			sceneTextureAssetEntry.AssetRelativePath = assetRegistry.ResolveAssetPathFromAbsolutePath(targetAbsolutePath);
+			sceneTextureAssetEntry.AssetId = newTextureId;
+			sceneTextureAssetEntry.AssetType = AssetTypes::TEXTURE;
+			assetRegistry.RegisterNewAsset(sceneTextureAssetEntry);
+		}
+
 		m_CachedTexturePaths.insert({ texturePath, newTextureId });
 		return newTextureId;
 	}
@@ -63,37 +78,46 @@ namespace IcePick {
 		return UUID::Unitialised();
 	}
 
-	UUID TextureLoader::NewTextureFromScene(std::string texturePath, const aiScene* scene, bool isNonLinearSpace) {
+	UUID TextureLoader::NewTextureFromScene(std::string texturePath, const aiScene* scene, bool isNonLinearSpace, const std::filesystem::path& targetAbsolutePath) {
 		// Check if scene texture has been loaded.
 		auto iterator = m_CachedSceneTexturePaths.find(texturePath);
 		if (iterator != m_CachedSceneTexturePaths.end())
-			return iterator->second;
+			return iterator->second;		
 
 		if (texturePath[0] != '*') { // External texture file
-			return NewTextureFromFile(texturePath, isNonLinearSpace);
+			bool isManagedResource = true;
+			return NewTextureFromFile(texturePath, isNonLinearSpace, isManagedResource, targetAbsolutePath);
 		}
 
 		int texIndex = std::atoi(texturePath.c_str() + 1);
 		IP_ASSERT((texIndex >= 0) && (texIndex < scene->mNumTextures), "Invalid scene texture index.");
 
-		const aiTexture* tex = scene->mTextures[texIndex];
 		UUID newTextureId;
+		const aiTexture* tex = scene->mTextures[texIndex];
+
 		if (tex->mHeight == 0) { // Compressed embedded texture
 			IcePickRenderer::Texture newTexture(reinterpret_cast<unsigned char*>(tex->pcData), tex->mWidth, isNonLinearSpace);
 			newTextureId = RegisterTexture(newTexture);
-			IcePick::AssetRegistry& assetRegistry = IcePick::GetAssetRegistry();
-			std::string assetPath = "res/Textures/" + std::to_string((uint64_t)newTextureId) + ".iptex";
-			std::filesystem::path texturePath = assetRegistry.ResolveAbsolutePathFromAssetPath(assetPath);
-			newTexture.SerializeAsset(texturePath);
+			newTexture.SerializeAsset(targetAbsolutePath);
 			newTexture.FreeLocalBuffer();
 		}
 		else { // Raw uncompressed embedded texture
 			const int numTextureChannels = 4;
 			IcePickRenderer::Texture newTexture(reinterpret_cast<unsigned char*>(tex->pcData), tex->mWidth, tex->mHeight, numTextureChannels, isNonLinearSpace);
 			newTextureId = RegisterTexture(newTexture);
+			newTexture.SerializeAsset(targetAbsolutePath);
 			newTexture.FreeLocalBuffer();
 		}
 
+		if (newTextureId != UUID::Unitialised()) {
+			AssetRegistry& assetRegistry = GetAssetRegistry();
+			AssetRegistryEntry sceneTextureAssetEntry;
+			sceneTextureAssetEntry.AssetRelativePath = assetRegistry.ResolveAssetPathFromAbsolutePath(targetAbsolutePath);
+			sceneTextureAssetEntry.AssetId = newTextureId;
+			sceneTextureAssetEntry.AssetType = AssetTypes::TEXTURE;
+			assetRegistry.RegisterNewAsset(sceneTextureAssetEntry);
+		}
+		
 		m_CachedSceneTexturePaths.insert({ texturePath, newTextureId });
 		return newTextureId;
 	}

@@ -17,5 +17,6 @@ namespace IcePick {
 		bool LoadAnimations = false;
 
 		bool LoadDiffuseTextureAsSRGB = true;
+		bool ImportTextureIsSRGB = false;
 	};
 }

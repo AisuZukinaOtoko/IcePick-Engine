@@ -747,7 +747,7 @@ void PropertiesPanel::MeshRendererDetails(const Styles& styles) {
         ImGui::NextColumn();
         ImGui::ImageButton("##MeshButton", (void*)styles.GetIconTexture(Styles::ICON_STATIC_MESH_ASSET), ImVec2(30, 30), ImVec2(0, 1), ImVec2(1, 0));
         if (ImGui::BeginDragDropTarget()) {
-            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(IcePick::GetAssetTypeString(IcePick::AssetTypes::STATIC_MESH))) {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(IcePick::GetAssetTypeString(IcePick::AssetTypes::MESH_SOURCE))) {
                 std::filesystem::path droppedAssetPath((const char*)payload->Data);
                 m_MeshImportPopup.OpenPopup(droppedAssetPath);
             }

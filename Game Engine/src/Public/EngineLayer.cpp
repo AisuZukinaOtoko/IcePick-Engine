@@ -37,6 +37,9 @@ namespace IcePick {
 static std::vector<IcePick::DrawCommand> NonOpaqueDrawCommandQueue;
 
 namespace IcePick {
+	EngineLayer::EngineLayer() {
+		InitialiseAssetTypes();
+	}
 
 	void EngineLayer::OnAttach() {
 		// Verify UBO layout offsets
@@ -277,18 +280,6 @@ namespace IcePick {
 		GameInput.OnEvent(event);
 	}
 
-	unsigned int EngineLayer::CreateTexture(std::filesystem::path texturePath, bool isNonLinearSpace) {
-		return m_AssetLoader.LoadTexture(texturePath, isNonLinearSpace);
-	}
-
-	unsigned int EngineLayer::GetTextureRenderId(UUID textureId) {
-		return m_AssetLoader.GetTextureRenderId(textureId);
-	}
-
-	UUID EngineLayer::LoadTextureFromAsset(std::filesystem::path assetPath) {
-		return m_AssetLoader.LoadTextureFromAsset(assetPath);
-	}
-
 	SceneRenderDetails& EngineLayer::GetSceneRenderDetails() {
 		return m_SceneRenderDetails;
 	}
@@ -442,9 +433,6 @@ namespace IcePick {
 			IcePickRenderer::DrawMesh(vertexArray, materialBaseShader);
 		}
 
-		//for (const IcePickRenderer::MeshNode& meshNode : parent.ChildNodes) {
-		//	RenderMeshNode(meshNode, meshWorldTransform, materialSlots, entityId);
-		//}
 	}
 
 	void EngineLayer::ProcessMaterialsAndPipeline(MaterialBase& materialBase, MaterialInstance& materialInstance) {

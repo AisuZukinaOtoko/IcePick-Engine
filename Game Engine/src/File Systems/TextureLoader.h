@@ -6,15 +6,17 @@
 #include <assimp/scene.h>
 
 namespace IcePick {
+	struct ImportSettings;
+
 	class TextureLoader {
 	public:
 		TextureLoader();
 		void ShutDown();
 		~TextureLoader();
 
-		UUID NewTextureFromFile(std::filesystem::path texturePath, bool isNonLinearSpace);
+		UUID NewTextureFromFile(std::filesystem::path texturePath, bool isNonLinearSpace, bool isManagedResource, const std::filesystem::path& targetAbsolutePath);
 		UUID NewUncompressedTextureFromMemory(void* data, IcePickRenderer::TextureSettings textureSettings, bool isNonLinearSpace);
-		UUID NewTextureFromScene(std::string texturePath, const aiScene* scene, bool isNonLinearSpace);
+		UUID NewTextureFromScene(std::string texturePath, const aiScene* scene, bool isNonLinearSpace, const std::filesystem::path& targetAbsolutePath);
 		UUID NewTextureFromAsset(std::filesystem::path& assetPath);
 		const IcePickRenderer::Texture& GetTexture(UUID id);
 		const IcePickRenderer::Texture& GetDefaultTexture();

@@ -19,7 +19,8 @@ private:
 	void DrawProjectFolders();
 	void DrawAssetActions();
 	void DrawAssets();
-	void MaterialBasePopupOptions(const std::filesystem::path& filepath);
+	void MaterialBasePopupOptions(const std::filesystem::path& absolutePath);
+	void TextureSourcePopupOptions(const std::filesystem::path& absolutePath);
 	void NewAssetOptions();
 	void* GetFileIcon(const std::filesystem::path& extension);
 

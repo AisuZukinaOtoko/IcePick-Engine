@@ -197,7 +197,6 @@ namespace IcePick {
 			sceneSkeleton.RootBone.NodeName = "Skeleton";
 			sceneSkeleton.Nodes.push_back(SkeletonNode{ "Skeleton", glm::mat4(1.0f), -1, -1 });
 			sceneSkeleton.NodeGlobalTransforms.emplace_back(1.0f);
-			//sceneSkeleton.InverseGlobalRootTransform = glm::inverse(AssimpMatrixToGlmMatrix(scene->mRootNode->mTransformation));
 			ParseImportSkeletonHierarchy(scene->mRootNode, sceneSkeleton.RootBone, sceneSkeleton);
 		}
 

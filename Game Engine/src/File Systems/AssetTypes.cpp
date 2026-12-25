@@ -8,12 +8,18 @@ namespace IcePick {
 	static constexpr unsigned int NumMeshSourceFileExtensions = 5;
 	static const char* MeshSourceFileExtensions[NumMeshSourceFileExtensions] = { ".obj", ".glb", ".gltf", ".fbx", ".pmx"};
 
+	static constexpr unsigned int NumTextureSourceFileExtensions = 2;
+	static const char* TextureSourceFileExtensions[NumTextureSourceFileExtensions] = { ".png", ".jpg" };
+
 	void InitialiseAssetTypes() {
 		AssetTypeStrings[AssetTypes::STATIC_MESH] = "STATIC MESH";
 		AssetTypeExtensions[AssetTypes::STATIC_MESH] = ".ipstm";
 
 		AssetTypeStrings[AssetTypes::SKELETAL_MESH] = "SKELETAL MESH";
 		AssetTypeExtensions[AssetTypes::SKELETAL_MESH] = ".ipskm";
+
+		AssetTypeStrings[AssetTypes::MESH_SOURCE] = "MESH SOURCE";
+		AssetTypeExtensions[AssetTypes::MESH_SOURCE] = ".glb";
 
 		AssetTypeStrings[AssetTypes::MATERIAL_BASE] = "MATERIAL BASE";
 		AssetTypeExtensions[AssetTypes::MATERIAL_BASE] = ".ipmtb";
@@ -23,6 +29,9 @@ namespace IcePick {
 
 		AssetTypeStrings[AssetTypes::TEXTURE] = "TEXTURE";
 		AssetTypeExtensions[AssetTypes::TEXTURE] = ".iptex";
+
+		AssetTypeStrings[AssetTypes::TEXTURE_SOURCE] = "TEXTURE SOURCE";
+		AssetTypeExtensions[AssetTypes::TEXTURE_SOURCE] = ".png";
 
 		AssetTypeStrings[AssetTypes::SKELETON] = "SKELETON";
 		AssetTypeExtensions[AssetTypes::SKELETON] = ".ips";
@@ -61,7 +70,12 @@ namespace IcePick {
 
 		for (unsigned int i = 0; i < NumMeshSourceFileExtensions; i++) {
 			if (extension == MeshSourceFileExtensions[i])
-				return AssetTypes::STATIC_MESH;
+				return AssetTypes::MESH_SOURCE;
+		}
+
+		for (unsigned int i = 0; i < NumTextureSourceFileExtensions; i++) {
+			if (extension == TextureSourceFileExtensions[i])
+				return AssetTypes::TEXTURE_SOURCE;
 		}
 
 		return AssetTypes::INVALID_ASSET;

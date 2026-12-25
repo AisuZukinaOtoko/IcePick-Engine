@@ -21,8 +21,8 @@ namespace IcePick {
 		UUID NewMaterialInstanceFromScene(const aiScene* scene, unsigned int materialIndex, TextureLoader& textureLoader, const ImportSettings& importSettings);
 		UUID NewMaterialBaseFromAsset(std::filesystem::path& assetPath, ShaderLoader& shaderLoader);
 		UUID NewMaterialInstanceFromAsset(std::filesystem::path& assetPath);
-		void SaveMaterialBase(std::filesystem::path assetPath, const MaterialBase& materialBase);
-		void SaveMaterialInstance(std::filesystem::path assetPath, const MaterialInstance& materialInstance);
+		void SaveMaterialBase(std::filesystem::path absolutePath, const MaterialBase& materialBase);
+		void SaveMaterialInstance(std::filesystem::path absolutePath, const MaterialInstance& materialInstance);
 		
 		MaterialBase& GetMaterialBase(UUID Id);
 		MaterialInstance& GetMaterialInstance(UUID Id);
@@ -38,6 +38,9 @@ namespace IcePick {
 		int m_LoaderVersion = 1;
 		enum MaterialTextureTypes {
 			DIFFUSE_TEXTURE = 0,
+			NORMAL_MAP_TEXTURE,
+			SPECULAR_TEXTURE,
+			AO_TEXTURE,
 			TYPE_COUNT
 		};
 		std::vector<std::string> m_DefaultMaterialTextureSamplerIdentifiers;
@@ -56,7 +59,7 @@ namespace IcePick {
 		void InvalidateCache();
 
 		// Helper functions when creating a new material
-		UUID GetSceneMaterialTexture(const aiScene* scene, aiTextureType textureType, bool isNonLinearSpace, aiMaterial* mat, TextureLoader& textureLoader);
+		UUID GetSceneMaterialTexture(const aiScene* scene, aiTextureType textureType, bool isNonLinearSpace, aiMaterial* mat, TextureLoader& textureLoader, const std::filesystem::path& targetAbsolutePath);
 		void SetMaterialInstanceBaseTextureDataFromScene(MaterialInstance& materialInstance, MaterialTextureTypes textureType, const aiScene* scene, unsigned int materialIndex, TextureLoader& textureLoader, const ImportSettings& importSettings);
 
 		UUID RegisterMaterialBase(const MaterialBase& materialBase);

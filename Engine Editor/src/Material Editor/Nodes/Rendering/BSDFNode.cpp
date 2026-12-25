@@ -70,6 +70,8 @@ void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMate
     
 	vec3 accumulatedLightContribution = vec3(0.0);
 
+	accumulatedLightContribution += CalculateDirectionalLightContribution(SunDirection, SunColour, 1.0, normal, albedoColour.rgb, roughness);
+
     for (int i = 0; i < PointLightCount; i++) {
         accumulatedLightContribution += CalculatePointLightContribution(pointLights[i], normal, albedoColour.rgb, roughness);
     }
@@ -92,7 +94,8 @@ void BSDFNode::ParseLogic(std::stringstream& ss, IcePick::MaterialBase& editMate
 bool BSDFNode::NodeStateValid() {
 	bool pinIsTypeVec4 = (InputPins[0].ConnectedPinType == Pin::PinType::VEC4);
 	bool shininessIsScalar = (InputPins[1].ConnectedPinType == Pin::PinType::FLOAT32) || (InputPins[1].ConnectedPinType == Pin::PinType::ANY);
-	return pinIsTypeVec4 && shininessIsScalar;
+	bool emissiveIsScalar = (InputPins[2].ConnectedPinType == Pin::PinType::FLOAT32) || (InputPins[2].ConnectedPinType == Pin::PinType::ANY);
+	return pinIsTypeVec4 && shininessIsScalar && emissiveIsScalar;
 }
 
 std::string BSDFNode::GetPinOutput(unsigned int outputPinIndex) {

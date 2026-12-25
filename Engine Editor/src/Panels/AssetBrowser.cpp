@@ -151,6 +151,7 @@ void AssetBrowser::DrawAssets() {
     DrawAssetActions();
     
     if (ImGui::BeginChild("FileScrollRegion")) {
+        IcePick::AssetRegistry& assetRegistry = IcePick::GetAssetRegistry();
 
         // Configuration
         const float thumbnailSize = 110.0f;
@@ -190,8 +191,8 @@ void AssetBrowser::DrawAssets() {
             ImVec2 thumbnailTopLeft{ assetCardTopLeft.x + thumbnailPadding, assetCardTopLeft.y + thumbnailPadding };
             ImVec2 thumbnailBottomRight{ thumbnailTopLeft.x + thumbnailSize, thumbnailTopLeft.y + thumbnailSize };
 
-
-            const std::string folderName = directoryEntry.path().stem().string();
+            std::filesystem::path directoryEntryAbsolutePath = assetRegistry.ResolveAbsolutePathFromAssetPath(directoryEntry.path());
+            const std::string folderName = directoryEntryAbsolutePath.stem().string();
 
             if (m_AssetNameFilter.PassFilter(folderName.c_str())) {
                 ImTextureID icon = (void*)m_Styles.GetIconTexture(Styles::ICON_FOLDER);
@@ -218,13 +219,13 @@ void AssetBrowser::DrawAssets() {
 
                 if (ImGui::BeginDragDropTarget()) {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(IcePick::GetAssetTypeString(m_DragAssetType))) {
-                        HandleMoveAssetToDirectory(directoryEntry.path());
+                        HandleMoveAssetToDirectory(directoryEntryAbsolutePath);
                     }
                     ImGui::EndDragDropTarget();
                 }
 
                 if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                    ChangeBrowsingDirectory(directoryEntry.path());
+                    ChangeBrowsingDirectory(directoryEntryAbsolutePath);
                 }
                 directoryEntryIndex++;
             }
@@ -248,18 +249,19 @@ void AssetBrowser::DrawAssets() {
             ImVec2 thumbnailBottomRight{ thumbnailTopLeft.x + thumbnailSize, thumbnailTopLeft.y + thumbnailSize };
 
 
-            const std::filesystem::path& fileExtension = directoryEntry.path().extension();
-            std::string fileName = directoryEntry.path().stem().string();
+            std::filesystem::path directoryEntryAbsolutePath = assetRegistry.ResolveAbsolutePathFromAssetPath(directoryEntry.path());
+            const std::filesystem::path& fileExtension = directoryEntryAbsolutePath.extension();
+            std::string fileName = directoryEntryAbsolutePath.stem().string();
 
             if (m_AssetNameFilter.PassFilter(fileName.c_str())) {
                 ImTextureID thumbnail = GetFileIcon(fileExtension);
 
                 if (fileExtension == ".iptex") {
-                    IcePick::UUID textureId = m_EngineAPI.LoadTextureFromAsset(directoryEntry.path());
+                    IcePick::UUID textureId = m_EngineAPI.LoadTextureFromAsset(directoryEntryAbsolutePath);
                     thumbnail = (void*)m_EngineAPI.GetTextureRenderId(textureId);
                 }
                 else if (fileExtension == ".ipmtb") {
-                    m_EngineAPI.LoadMaterialBaseFromAsset(directoryEntry.path());
+                    m_EngineAPI.LoadMaterialBaseFromAsset(directoryEntryAbsolutePath);
                 }
 
                 draw_list->AddRectFilled(assetCardTopLeft, assetCardBottomRight, IM_COL32(80, 80, 80, 255), assetCardRounding, ImDrawFlags_RoundCornersAll);
@@ -274,7 +276,8 @@ void AssetBrowser::DrawAssets() {
                 ImGui::PopTextWrapPos();
 
                 ImGui::PushFont(m_Styles.GetSmallFont());
-                std::string fileType = IcePick::GetAssetTypeString(IcePick::GetAssetTypeFromExtension(fileExtension.string()));
+                IcePick::AssetTypes assetType = IcePick::GetAssetTypeFromExtension(fileExtension.string());
+                std::string fileType = IcePick::GetAssetTypeString(assetType);
                 ImVec2 fileTypeTextSize = ImGui::CalcTextSize(fileType.c_str());
                 ImVec2 fileTypeTextPosition{ assetCardBottomRight.x - textPadding - fileTypeTextSize.x, assetCardBottomRight.y - textPadding - fileTypeTextSize.y };
                 ImGui::SetCursorScreenPos(fileTypeTextPosition);
@@ -288,10 +291,10 @@ void AssetBrowser::DrawAssets() {
                 ImGui::InvisibleButton("AssetCard", assetCardSize, ImGuiButtonFlags_MouseButtonLeft);
 
                 if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
-                    m_DragFilePath = directoryEntry.path();
-                    m_DragAssetType = IcePick::GetAssetTypeFromExtension(fileExtension.string());
+                    m_DragFilePath = directoryEntryAbsolutePath;
+                    m_DragAssetType = assetType;
                     //ImGui::SetDragDropPayload(IcePick::GetAssetTypeString(m_DragAssetType), nullptr, 0, ImGuiCond_Once);
-                    std::string filepath = directoryEntry.path().string();
+                    std::string filepath = directoryEntryAbsolutePath.string();
                     ImGui::SetDragDropPayload(IcePick::GetAssetTypeString(m_DragAssetType), filepath.c_str(), filepath.length() + 1, ImGuiCond_Once);
 
                     // Dragging asset preview
@@ -305,7 +308,7 @@ void AssetBrowser::DrawAssets() {
                 }
 
                 if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                    HandleAssetDoubleClick(directoryEntry.path(), IcePick::GetAssetTypeFromExtension(fileExtension.string()));
+                    HandleAssetDoubleClick(directoryEntryAbsolutePath, assetType);
                 }
 
                 if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
@@ -313,13 +316,17 @@ void AssetBrowser::DrawAssets() {
                 }
 
                 if (ImGui::BeginPopup("GENERIC_FILE_POPUP")) {
-                    if (fileExtension == ".ipmtb") {
-                        MaterialBasePopupOptions(directoryEntry.path());
+                    if (assetType == IcePick::AssetTypes::MATERIAL_BASE) {
+                        MaterialBasePopupOptions(directoryEntryAbsolutePath);
+                    }
+
+                    if (assetType == IcePick::AssetTypes::TEXTURE_SOURCE) {
+                        TextureSourcePopupOptions(directoryEntryAbsolutePath);
                     }
 
                     ImVec2 popupSize = ImGui::GetContentRegionAvail();
                     if (ImGui::Button("Delete", ImVec2(popupSize.x, 0.0f))) {
-                        HandleDeleteAsset(directoryEntry.path());
+                        HandleDeleteAsset(directoryEntryAbsolutePath);
                         ImGui::CloseCurrentPopup();
                     }
 
@@ -371,10 +378,10 @@ void AssetBrowser::HandleAssetDoubleClick(std::filesystem::path assetPath, IcePi
     }
 }
 
-void AssetBrowser::MaterialBasePopupOptions(const std::filesystem::path& filepath) {
+void AssetBrowser::MaterialBasePopupOptions(const std::filesystem::path& absolutePath) {
     ImVec2 popupSize = ImGui::GetContentRegionAvail();
     if (ImGui::Button("Edit material base", ImVec2(popupSize.x, 0.0f))) {
-        EditMaterialCallback(filepath);
+        EditMaterialCallback(absolutePath);
     }
 
     if (ImGui::Button("Create material instance", ImVec2(popupSize.x, 0.0f))) {
@@ -388,7 +395,7 @@ void AssetBrowser::MaterialBasePopupOptions(const std::filesystem::path& filepat
         if (ImGui::Button("Save", ImVec2(120, 0))) {
             std::string fileName = std::string(TextInputBuffer) + ".ipmti";
 
-            IcePick::UUID materialBaseId = m_EngineAPI.LoadMaterialBaseFromAsset(filepath);
+            IcePick::UUID materialBaseId = m_EngineAPI.LoadMaterialBaseFromAsset(absolutePath);
             const IcePick::MaterialBase& materialBase = m_EngineAPI.GetMaterialBase(materialBaseId);
             std::filesystem::path materialInstancePath = m_CurrentBrowsingPath / fileName;
             IcePick::MaterialInstance newMaterialInstance = materialBase.CreateEmptyInstanceFromBase();
@@ -403,6 +410,18 @@ void AssetBrowser::MaterialBasePopupOptions(const std::filesystem::path& filepat
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
+    }
+}
+
+void AssetBrowser::TextureSourcePopupOptions(const std::filesystem::path& absolutePath) {
+    ImVec2 popupSize = ImGui::GetContentRegionAvail();
+
+    if (ImGui::Button("New Texture Asset", ImVec2(popupSize.x, 0.0f))) {
+        m_EngineAPI.CreateTextureFromSourceFile(true, false, absolutePath);
+    }
+
+    if (ImGui::Button("New sRGB Texture Asset", ImVec2(popupSize.x, 0.0f))) {
+        m_EngineAPI.CreateTextureFromSourceFile(true, true, absolutePath);
     }
 }
 

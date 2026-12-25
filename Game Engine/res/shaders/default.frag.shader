@@ -17,12 +17,12 @@ uniform sampler2D  u_AlbedoTexUnit;
 void main() {
     vec3 normal = normalize(v_Normal);
 
-    vec4 diffuseColour = texture(u_AlbedoTexUnit, v_TexCoord);
+    vec4 albedoColour = texture(u_AlbedoTexUnit, v_TexCoord);
 
     vec4 OutputColour = vec4(0.0, 0.0, 0.0, 1.0);
-    OutputColour += vec4(CalculateEnvironmentLight(diffuseColour.rgb, normal, 1.0), 0.0);
+    OutputColour += vec4(CalculateEnvironmentLight(albedoColour.rgb, normal, 1.0), 0.0);
     for (int i = 0; i < PointLightCount; i++)
-        OutputColour += vec4(CalculatePointLight(pointLights[i], normal, diffuseColour), 0.0);
+        OutputColour += vec4(CalculatePointLight(pointLights[i], normal, albedoColour), 0.0);
 
     OutColour = OutputColour;
 #ifdef VIEW_PICKING

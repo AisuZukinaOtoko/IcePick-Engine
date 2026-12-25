@@ -21,15 +21,11 @@ void main() {
     vec4 OutputColour = vec4(0.0f);
 
     vec3 normal = normalize(v_Normal);
-    vec3 L = normalize(tempLightPosition - vec3(0.0f));
-    vec3 R = normalize(reflect(-L, normalize(normal)));
-    vec3 V = normalize(CameraPosition - v_Pos);
-
     vec4 albedoColour = texture(u_AlbedoTexUnit, v_TexCoord);
     float roughness = 1.0;
 
     vec3 accumulatedLightContribution = vec3(0.0);
-
+    accumulatedLightContribution += CalculateDirectionalLightContribution(SunDirection, SunColour, 3.0, normal, albedoColour.rgb, roughness);
     for (int i = 0; i < PointLightCount; i++) {
         accumulatedLightContribution += CalculatePointLightContribution(pointLights[i], normal, albedoColour.rgb, roughness);
     }

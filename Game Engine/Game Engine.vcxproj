@@ -241,6 +241,7 @@
     <ClInclude Include="src\File Systems\MaterialLoader.h" />
     <ClInclude Include="src\File Systems\MeshLoader.h" />
     <ClInclude Include="src\File Systems\SceneLoader.h" />
+    <ClInclude Include="src\File Systems\StaticIDs.h" />
     <ClInclude Include="src\File Systems\Utils.h" />
     <ClInclude Include="src\Public\Application.h" />
     <ClInclude Include="src\Public\EngineRuntimeStates.h" />
@@ -252,6 +253,7 @@
     <ClInclude Include="src\Physics Systems\PhysicsSystem3D.h" />
     <ClInclude Include="src\Physics Systems\PhysicsUtils.h" />
     <ClInclude Include="src\Physics Systems\ColliderShapes.h" />
+    <ClInclude Include="src\Render Systems\ManagedResource.h" />
     <ClInclude Include="src\Render Systems\Mesh.h" />
     <ClInclude Include="src\Render Systems\MipChain.h" />
     <ClInclude Include="src\Render Systems\RenderLineBuffer.h" />

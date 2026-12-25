@@ -24,6 +24,8 @@ void main() {
     
     vec3 accumulatedLightContribution = vec3(0.0);
 
+    accumulatedLightContribution += CalculateDirectionalLightContribution(SunDirection, SunColour, 3.0, normal, albedoColour.rgb, roughness);
+
     for (int i = 0; i < PointLightCount; i++) {
         accumulatedLightContribution += CalculatePointLightContribution(pointLights[i], normal, albedoColour.rgb, roughness);
     }

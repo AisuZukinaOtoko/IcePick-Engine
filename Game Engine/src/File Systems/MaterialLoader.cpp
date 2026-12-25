@@ -2,10 +2,13 @@
 #include "TextureLoader.h"
 #include "ShaderLoader.h"
 #include "ImportSettings.h"
+#include "AssetTypes.h"
+#include "StaticIDs.h"
 
 #include "../LogSystem.h"
 #include "../Utilities/Assert.h"
 #include "../Utilities/JsonUtils.h"
+#include "../Scene Systems/AssetRegistry.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
 
@@ -14,20 +17,22 @@ namespace IcePick {
 	MaterialLoader::MaterialLoader() {
 		m_DefaultMaterialTextureSamplerIdentifiers.reserve(MaterialTextureTypes::TYPE_COUNT);
 		m_DefaultMaterialTextureSamplerIdentifiers.emplace_back("u_AlbedoTexUnit");
+		m_DefaultMaterialTextureSamplerIdentifiers.emplace_back("u_NormalTexUnit");
+		m_DefaultMaterialTextureSamplerIdentifiers.emplace_back("u_SpecularTexUnit");
+		m_DefaultMaterialTextureSamplerIdentifiers.emplace_back("u_AmbientOcclusionTexUnit");
 
-		UUID baseTextureDataId{};
-		m_DefaultMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID() });
-		m_DefaultMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], baseTextureDataId });
+		m_DefaultMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID{ StaticIds::DEFAULT_MATERIAL_BASE_ROUGHNESS_FLOAT_ID } });
+		m_DefaultMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], UUID{ StaticIds::DEFAULT_MATERIAL_BASE_DIFFUSE_TEXTURE_ID } });
 		m_DefaultMaterialInstance.MaterialBaseId = m_DefaultMaterialBase.Id;
 	}
 
 	void MaterialLoader::Init(ShaderLoader& shaderLoader) {
 		MaterialBase defaultSkinnedMeshMaterialBase;
-		UUID baseTextureDataId{};
+		defaultSkinnedMeshMaterialBase.Id = UUID{ StaticIds::DEFAULT_SKINNED_MATERIAL_BASE };
 		defaultSkinnedMeshMaterialBase.SurfaceType = MaterialBase::MaterialSurfaceType::SKELETAL_MESH;
 		defaultSkinnedMeshMaterialBase.ShadingModel = MaterialBase::MaterialShadingModel::PHONG_SHADING;
-		defaultSkinnedMeshMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID() });
-		defaultSkinnedMeshMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], baseTextureDataId });
+		defaultSkinnedMeshMaterialBase.MaterialFloatParameters.push_back({ "Roughness", "u_RoughnessValue", UUID{ StaticIds::DEFAULT_MATERIAL_BASE_ROUGHNESS_FLOAT_ID } });
+		defaultSkinnedMeshMaterialBase.MaterialTextures.push_back({ "Diffuse Texture", m_DefaultMaterialTextureSamplerIdentifiers[DIFFUSE_TEXTURE], UUID{ StaticIds::DEFAULT_MATERIAL_BASE_DIFFUSE_TEXTURE_ID } });
 
 		IcePickRenderer::ShaderSource defaultSkinnedShaderSource;
 		defaultSkinnedShaderSource.VertexShaderSource = shaderLoader.LoadFile("Game Engine/res/Shaders/skinning.vert.shader", 0);
@@ -98,7 +103,7 @@ namespace IcePick {
 		auto materialBaseIterator = m_LoadedMaterialBases.find(Id);
 
 		if (materialBaseIterator == m_LoadedMaterialBases.end()) {
-			IP_LOG("Cannot update material base. Base does not exist.", IP_WARN_LOG);
+			IP_LOG("Cannot update material base. Material base does not exist.", IP_WARN_LOG);
 			return;
 		}
 
@@ -120,7 +125,7 @@ namespace IcePick {
 		InvalidateCache();
 	}
 
-	UUID MaterialLoader::GetSceneMaterialTexture(const aiScene* scene, aiTextureType textureType, bool isNonLinearSpace, aiMaterial* mat, TextureLoader& textureLoader) {
+	UUID MaterialLoader::GetSceneMaterialTexture(const aiScene* scene, aiTextureType textureType, bool isNonLinearSpace, aiMaterial* mat, TextureLoader& textureLoader, const std::filesystem::path& targetAbsolutePath) {
 		// IcePick only supports 1 texture of each type, so index is hardcoded.
 		const unsigned int textureIndex = 0;
 		aiString t;
@@ -131,7 +136,7 @@ namespace IcePick {
 			return UUID::Unitialised();
 		}
 
-		return textureLoader.NewTextureFromScene(texturePath, scene, isNonLinearSpace);
+		return textureLoader.NewTextureFromScene(texturePath, scene, isNonLinearSpace, targetAbsolutePath);
 	}
 
 	//void MaterialLoader::GetSceneMaterialColours(MaterialAsset& materialAsset, aiMaterial* mat) {
@@ -159,19 +164,36 @@ namespace IcePick {
 		const unsigned int numMaterials = scene->mNumMaterials;
 		IP_ASSERT(materialIndex < numMaterials, "Material index out of bounds.");
 		aiMaterial* sceneMaterial = scene->mMaterials[materialIndex];
+		std::string materialNameStem = sceneMaterial->GetName().C_Str();
 		
 		aiTextureType sceneTextureType;
 		bool textureIsNonLinear = false;
 		std::string textureSamplerIdentifier = m_DefaultMaterialTextureSamplerIdentifiers[textureType];
 		UUID materialBaseTextureDataId = UUID::Unitialised();
+		std::filesystem::path targetAbsolutePath = importSettings.ImportTargetLocation / "Textures";
+		
 
 		switch (textureType) {
 		case MaterialTextureTypes::DIFFUSE_TEXTURE:
 			sceneTextureType = aiTextureType_DIFFUSE;
 			textureIsNonLinear = importSettings.LoadDiffuseTextureAsSRGB;
+			targetAbsolutePath /= std::string(materialNameStem + "_Diffuse" + std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
+			break;
+		case MaterialTextureTypes::NORMAL_MAP_TEXTURE:
+			sceneTextureType = aiTextureType_NORMALS;
+			targetAbsolutePath /= std::string(materialNameStem + "_Normal" + std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
+			break;
+		case MaterialTextureTypes::SPECULAR_TEXTURE:
+			sceneTextureType = aiTextureType_SPECULAR;
+			targetAbsolutePath /= std::string(materialNameStem + "_Specular" + std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
+			break;
+		case MaterialTextureTypes::AO_TEXTURE:
+			sceneTextureType = aiTextureType_AMBIENT_OCCLUSION;
+			targetAbsolutePath /= std::string(materialNameStem + "_AO" + std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
 			break;
 		default:
 			sceneTextureType = aiTextureType_DIFFUSE;
+			targetAbsolutePath /= std::string(materialNameStem + "_Diffuse" + std::string(GetAssetTypeExtension(AssetTypes::TEXTURE)));
 		}
 
 		const MaterialBase& materialBase = GetMaterialBase(materialInstance.MaterialBaseId);
@@ -182,8 +204,7 @@ namespace IcePick {
 			}
 		}
 
-		materialInstance.InstanceTextureData.clear();
-		UUID materialInstanceTextureId = GetSceneMaterialTexture(scene, sceneTextureType, textureIsNonLinear, sceneMaterial, textureLoader);
+		UUID materialInstanceTextureId = GetSceneMaterialTexture(scene, sceneTextureType, textureIsNonLinear, sceneMaterial, textureLoader, targetAbsolutePath);
 		materialInstance.InstanceTextureData.emplace_back(materialBaseTextureDataId, materialInstanceTextureId);
 	}
 
@@ -214,10 +235,32 @@ namespace IcePick {
 		MaterialBase& loadMaterialBase = GetMaterialBase(loadMaterialBaseId);
 		newMaterialInstance = loadMaterialBase.CreateEmptyInstanceFromBase();
 
+		// It is easier to add the texture data instead of assigning it
+		newMaterialInstance.InstanceTextureData.clear();
 		SetMaterialInstanceBaseTextureDataFromScene(newMaterialInstance, MaterialTextureTypes::DIFFUSE_TEXTURE, scene, materialIndex, textureLoader, importSettings);
+		SetMaterialInstanceBaseTextureDataFromScene(newMaterialInstance, MaterialTextureTypes::NORMAL_MAP_TEXTURE, scene, materialIndex, textureLoader, importSettings);
+		SetMaterialInstanceBaseTextureDataFromScene(newMaterialInstance, MaterialTextureTypes::AO_TEXTURE, scene, materialIndex, textureLoader, importSettings);
 
 		UUID newMaterialInstanceId = RegisterMaterialInstance(newMaterialInstance);
-		m_CachedSceneMaterialInstances.insert({ materialIndex, newMaterialInstanceId });
+
+		if (newMaterialInstanceId != UUID::Unitialised()) {
+			AssetRegistry& assetRegistry = GetAssetRegistry();
+
+			aiMaterial* sceneMaterial = scene->mMaterials[materialIndex];
+			std::string materialName = std::string(sceneMaterial->GetName().C_Str()) + std::string(GetAssetTypeExtension(AssetTypes::MATERIAL_INSTANCE));
+			std::filesystem::path materialInstanceAbsolutePath = importSettings.ImportTargetLocation / "Materials" /  materialName;
+			std::filesystem::path materialInstanceAssetPath = assetRegistry.ResolveAssetPathFromAbsolutePath(materialInstanceAbsolutePath);
+
+			AssetRegistryEntry materialInstanceAssetEntry;
+			materialInstanceAssetEntry.AssetId = newMaterialInstanceId;
+			materialInstanceAssetEntry.AssetRelativePath = materialInstanceAssetPath;
+			materialInstanceAssetEntry.AssetType = AssetTypes::MATERIAL_INSTANCE;
+
+			assetRegistry.RegisterNewAsset(materialInstanceAssetEntry);
+
+			SaveMaterialInstance(materialInstanceAbsolutePath, newMaterialInstance);
+			m_CachedSceneMaterialInstances.insert({ materialIndex, newMaterialInstanceId });
+		}
 		return newMaterialInstanceId;
 	}
 
@@ -487,7 +530,7 @@ namespace IcePick {
 		return Id;
 	}
 
-	void MaterialLoader::SaveMaterialBase(std::filesystem::path assetPath, const MaterialBase& materialBase) {
+	void MaterialLoader::SaveMaterialBase(std::filesystem::path absolutePath, const MaterialBase& materialBase) {
 		nlohmann::json json;
 
 		json["version"] = m_LoaderVersion;
@@ -566,16 +609,16 @@ namespace IcePick {
 			json["colourVec4Parameters"] = colourVec4Parameters;
 		}
 
-		std::ofstream outFile(assetPath);
+		std::ofstream outFile(absolutePath);
 		if (outFile.is_open()) {
 			outFile << std::setw(4) << json; // pretty print
 		}
 		else {
-			IP_LOG("Failed to save material base: " + assetPath.string(), IP_ERROR_LOG);
+			IP_LOG("Failed to save material base: " + absolutePath.string(), IP_ERROR_LOG);
 		}
 	}
 
-	void MaterialLoader::SaveMaterialInstance(std::filesystem::path assetPath, const MaterialInstance& materialInstance) {
+	void MaterialLoader::SaveMaterialInstance(std::filesystem::path absolutePath, const MaterialInstance& materialInstance) {
 		nlohmann::json json;
 
 		json["version"] = m_LoaderVersion;
@@ -675,12 +718,21 @@ namespace IcePick {
 			json["colourVec4Parameters"] = colourVec4Parameters;
 		}
 
-		std::ofstream outFile(assetPath);
+		std::error_code errorCode;
+		std::filesystem::path folderPath = absolutePath.parent_path();
+		std::filesystem::create_directories(folderPath, errorCode);
+
+		if (errorCode) {
+			IP_LOG("Could not save material instance asset: " + errorCode.message(), IP_ERROR_LOG);
+			return;
+		}
+
+		std::ofstream outFile(absolutePath);
 		if (outFile.is_open()) {
 			outFile << std::setw(4) << json; // pretty print
 		}
 		else {
-			IP_LOG("Failed to save material instance: " + assetPath.string(), IP_ERROR_LOG);
+			IP_LOG("Failed to save material instance. Could not open file: " + absolutePath.string(), IP_ERROR_LOG);
 		}
 	}
 

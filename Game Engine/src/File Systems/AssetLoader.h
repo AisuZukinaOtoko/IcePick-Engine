@@ -25,11 +25,6 @@ namespace IcePick {
 		IcePickRenderer::SkinnedMeshData& GetSkinnedMeshData(const MeshRendererComponent& meshRenderer);
 		Skeleton& GetSkeletonById(UUID skeletonId);
 
-		unsigned int LoadTexture(std::filesystem::path texturePath, bool isNonLinearSpace);
-		UUID LoadTextureFromAsset(std::filesystem::path& assetPath);
-		unsigned int GetTextureRenderId(UUID textureId);
-		const IcePickRenderer::Texture& GetTexture(UUID Id);
-
 		MaterialBase& GetMaterialBase(UUID Id);
 		MaterialInstance& GetMaterialInstance(UUID Id);
 
@@ -49,16 +44,7 @@ namespace IcePick {
 		void ShutDown();
 	private:
 		friend class EngineAPI;
-		UUID m_PBRShaderProgramId = UUID::Unitialised();
 
-		enum IndexType {
-			MESH_INDEX = 0,
-			INDEX_COUNT
-		};
-		inline unsigned int GetIndex(IndexType indexType, unsigned int index);
-		void UpdateIndices(const aiScene* scene);
-		UUID LoadSceneMaterial(const aiScene* scene, unsigned int materialIndex);
-		unsigned int GetMeshMaterialSlot(std::vector<UUID>& materialSlots, UUID meshMaterial);
 		void CleanUpAfterLoad();
 		std::unordered_map<std::filesystem::path, MeshRendererComponent> m_loadedAssetPathToMeshRenderer;
 
@@ -67,11 +53,5 @@ namespace IcePick {
 		ShaderLoader m_ShaderLoader;
 		MeshLoader m_MeshLoader;
 		AnimationLoader m_AnimationLoader;
-		std::unordered_set<unsigned int> m_LoadedMaterialIndices;
-
-		unsigned int m_RunningIndices[INDEX_COUNT];
-
-		void ProcessSceneNode(const aiNode* sceneNode, MeshNode& parent, std::vector<UUID>& materialSlots, const aiScene* scene);
-		void LoadModelMeshData(const aiScene* scene, std::vector<unsigned int>& sceneVertexArrays);
 	};
 }

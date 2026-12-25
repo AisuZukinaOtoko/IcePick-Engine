@@ -1,5 +1,6 @@
 #pragma once
 #include "Renderer.h"
+#include "ManagedResource.h"
 #include <string>
 #include <filesystem>
 
@@ -13,7 +14,7 @@ namespace IcePickRenderer {
 		} Format = TextureFormat::RGBA8;
 	};
 
-	class Texture {
+	class Texture : public IcePick::ManagedResource {
 	public:
 		Texture() : m_TextureValid(false) { }
 		// Raw texture data
@@ -43,7 +44,7 @@ namespace IcePickRenderer {
 		bool IsValid() const;
 		void Destroy();
 
-		void SerializeAsset(const std::filesystem::path& assetPath);
+		void SerializeAsset(const std::filesystem::path& absolutePath);
 		void FreeLocalBuffer();
 
 		// ID of the opengl texture
@@ -65,6 +66,7 @@ namespace IcePickRenderer {
 
 		unsigned int m_ID = 0;
 		bool m_IsNonLinearSpace = false;
+		bool m_IsManagedResource = true; // True if lifetime is managed by loader class
 		GLuint m_InternalFormat = GL_RGBA8;
 		GLenum m_LocalFormat = GL_RGBA;
 		GLenum m_LocalDataType = GL_UNSIGNED_BYTE;
